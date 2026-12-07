@@ -4,9 +4,7 @@ import dynamic from "next/dynamic";
 import Lenis from "lenis";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { type Locale, PORTFOLIO_DATA } from "@/data/portfolio";
-import { audioEngine } from "@/lib/audio";
 import {
-  setHolding,
   setMobileSignal,
   setModalOpenSignal,
   setPointerCoords,
@@ -15,13 +13,11 @@ import {
 } from "@/lib/sceneSignals";
 import { FloatingNav } from "./FloatingNav";
 import { HeroAct } from "./HeroAct";
-import { ConciergeAct } from "./ConciergeAct";
 import { ProjectsAct } from "./ProjectsAct";
 import { ProjectModal } from "./ProjectModal";
 import { SkillsAct } from "./SkillsAct";
 import { CredentialsAct } from "./CredentialsAct";
 import { ContactFinaleAct } from "./ContactFinaleAct";
-import { HoldPulseIndicator } from "./HoldPulseIndicator";
 
 const SpatialCoreScene = dynamic(
   () =>
@@ -31,19 +27,8 @@ const SpatialCoreScene = dynamic(
   { ssr: false }
 );
 
-function isInteractiveTarget(target: EventTarget | null): boolean {
-  if (!(target instanceof Element)) return false;
-  return Boolean(
-    target.closest(
-      'a, button, input, textarea, select, label, [role="button"], [role="dialog"]'
-    )
-  );
-}
-
 export function PortfolioExperience() {
   const [locale, setLocale] = useState<Locale>("vi");
-  const [isMuted, setIsMuted] = useState(true);
-  const [isHoldingUi, setIsHoldingUi] = useState(false);
   const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
   const lenisRef = useRef<Lenis | null>(null);
 
@@ -107,27 +92,9 @@ export function PortfolioExperience() {
       setPointerCoords(nx, ny);
     };
 
-    const handlePointerDown = (e: PointerEvent) => {
-      if (e.button !== 0 && e.pointerType === "mouse") return;
-      if (isInteractiveTarget(e.target)) return;
-      setHolding(true);
-      setIsHoldingUi(true);
-      audioEngine.startHoldSwell();
-    };
-
-    const releaseHold = () => {
-      setHolding(false);
-      setIsHoldingUi(false);
-      audioEngine.stopHoldSwell();
-    };
-
     mediaQuery.addEventListener("change", syncMotion);
     window.addEventListener("resize", syncMobile, { passive: true });
     window.addEventListener("pointermove", handlePointerMove, { passive: true });
-    window.addEventListener("pointerdown", handlePointerDown);
-    window.addEventListener("pointerup", releaseHold);
-    window.addEventListener("pointercancel", releaseHold);
-    window.addEventListener("blur", releaseHold);
 
     return () => {
       if (rafId) window.cancelAnimationFrame(rafId);
@@ -137,21 +104,8 @@ export function PortfolioExperience() {
       mediaQuery.removeEventListener("change", syncMotion);
       window.removeEventListener("resize", syncMobile);
       window.removeEventListener("pointermove", handlePointerMove);
-      window.removeEventListener("pointerdown", handlePointerDown);
-      window.removeEventListener("pointerup", releaseHold);
-      window.removeEventListener("pointercancel", releaseHold);
-      window.removeEventListener("blur", releaseHold);
     };
   }, []);
-
-  const handleToggleMute = useCallback(() => {
-    const nextMuted = !isMuted;
-    audioEngine.setMuted(nextMuted);
-    setIsMuted(nextMuted);
-    if (!nextMuted) {
-      audioEngine.playClick();
-    }
-  }, [isMuted]);
 
   const handleNavigateHash = useCallback((hash: string) => {
     const id = hash.replace(/^#/, "");
@@ -174,7 +128,7 @@ export function PortfolioExperience() {
 
   return (
     <>
-      <div className="twilight-atmosphere" aria-hidden="true" />
+      <div className="obsidian-atmosphere" aria-hidden="true" />
       <SpatialCoreScene />
       <div className="film-grain" aria-hidden="true" />
 
@@ -183,21 +137,12 @@ export function PortfolioExperience() {
           content={dictionary.nav}
           locale={locale}
           onLocaleChange={setLocale}
-          isMuted={isMuted}
-          onToggleMute={handleToggleMute}
           onNavigateHash={handleNavigateHash}
         />
 
         <main className="flex-1">
           <HeroAct
             hero={dictionary.hero}
-            onNavigateHash={handleNavigateHash}
-          />
-
-          <ConciergeAct
-            concierge={dictionary.concierge}
-            locale={locale}
-            onOpenProject={handleOpenProject}
             onNavigateHash={handleNavigateHash}
           />
 
@@ -214,11 +159,6 @@ export function PortfolioExperience() {
 
         <ContactFinaleAct section={dictionary.contactFinale} />
       </div>
-
-      <HoldPulseIndicator
-        labels={dictionary.holdIndicator}
-        isHolding={isHoldingUi}
-      />
 
       <ProjectModal
         project={activeProject}

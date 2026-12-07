@@ -1,18 +1,17 @@
 @import "tailwindcss";
 
 :root {
-  --twilight-deep: #090d1a;
-  --twilight-mid: #131a2e;
-  --twilight-velvet: #0d1222;
+  --obsidian-deep: #060913;
+  --obsidian-mid: #0b1120;
 
-  --ink-ivory: #f5f4f0;
-  --ink-body: #cbd5e1;
+  --ink-alabaster: #f8fafc;
+  --ink-body: #e2e8f0;
   --ink-muted: #94a3b8;
 
-  --accent-peach: #f8b07e;
-  --accent-coral: #ff8f6b;
-  --accent-sapphire: #6f8cff;
-  --accent-periwinkle: #9eb4ff;
+  --accent-teal: #2dd4bf;
+  --accent-cyan: #38bdf8;
+  --accent-amber: #fbbf24;
+  --accent-amber-deep: #f59e0b;
 }
 
 @theme inline {
@@ -23,32 +22,32 @@
 
 html,
 body {
-  background-color: var(--twilight-deep);
+  background-color: var(--obsidian-deep);
   color: var(--ink-body);
   font-family: var(--font-sans);
   overflow-x: clip;
 }
 
-/* Deep twilight midnight indigo atmosphere + soft radial depth lighting */
-.twilight-atmosphere {
+/* Deep obsidian-slate architectural depth backdrop */
+.obsidian-atmosphere {
   position: fixed;
   inset: 0;
   z-index: -2;
   pointer-events: none;
   background:
-    radial-gradient(56% 52% at 72% 40%, rgba(111, 140, 255, 0.14) 0%, rgba(111, 140, 255, 0) 68%),
-    radial-gradient(48% 46% at 58% 48%, rgba(248, 176, 126, 0.11) 0%, rgba(248, 176, 126, 0) 70%),
-    radial-gradient(60% 55% at 15% 80%, rgba(30, 41, 82, 0.42) 0%, rgba(9, 13, 26, 0) 72%),
-    linear-gradient(158deg, #090d1a 0%, #131a2e 48%, #0d1222 100%);
+    radial-gradient(54% 48% at 72% 46%, rgba(45, 212, 191, 0.08) 0%, rgba(45, 212, 191, 0) 68%),
+    radial-gradient(44% 42% at 58% 52%, rgba(245, 158, 11, 0.05) 0%, rgba(245, 158, 11, 0) 70%),
+    radial-gradient(58% 54% at 16% 84%, rgba(56, 189, 248, 0.07) 0%, rgba(6, 9, 19, 0) 72%),
+    linear-gradient(160deg, #060913 0%, #0b1120 55%, #070b17 100%);
 }
 
-/* Organic film grain overlay */
+/* Subtle organic film grain */
 .film-grain {
   position: fixed;
   inset: 0;
   z-index: 35;
   pointer-events: none;
-  opacity: 0.032;
+  opacity: 0.025;
   background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   mix-blend-mode: overlay;
 }
@@ -65,74 +64,73 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-/* Bi-chromatic peach-to-periwinkle italic serif gradient matching reference */
-.editorial-gradient-italic {
+/* Original bioluminescent cyan-teal-to-amber serif emphasis */
+.signature-gradient-italic {
   font-style: italic;
-  background: linear-gradient(96deg, #f8b07e 0%, #e1a8ca 52%, #8ea8ff 100%);
+  background: linear-gradient(96deg, #38bdf8 0%, #2dd4bf 54%, #fbbf24 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
   padding-right: 0.08em;
 }
 
-/* Dark frosted twilight glass surfaces */
-.twilight-glass {
-  background: rgba(15, 21, 40, 0.54);
-  backdrop-filter: blur(22px) saturate(145%);
-  -webkit-backdrop-filter: blur(22px) saturate(145%);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+/* High-contrast frosted obsidian glass (>= 7:1 text legibility) */
+.obsidian-glass {
+  background: rgba(10, 15, 28, 0.76);
+  backdrop-filter: blur(24px) saturate(140%);
+  -webkit-backdrop-filter: blur(24px) saturate(140%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 24px;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.09),
-    0 24px 60px -24px rgba(3, 6, 16, 0.78);
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 24px 60px -24px rgba(2, 6, 16, 0.88);
   transition:
     border-color 240ms ease,
     background-color 240ms ease,
     transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.twilight-glass-hover:hover {
-  background: rgba(18, 26, 48, 0.64);
-  border-color: rgba(255, 255, 255, 0.18);
+.obsidian-glass-hover:hover {
+  background: rgba(13, 20, 38, 0.84);
+  border-color: rgba(45, 212, 191, 0.28);
   transform: translateY(-2px);
 }
 
-.twilight-pill {
-  background: rgba(18, 24, 42, 0.56);
-  backdrop-filter: blur(18px) saturate(140%);
-  -webkit-backdrop-filter: blur(18px) saturate(140%);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+.obsidian-pill {
+  background: rgba(10, 15, 28, 0.74);
+  backdrop-filter: blur(20px) saturate(140%);
+  -webkit-backdrop-filter: blur(20px) saturate(140%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
-.ivory-cta {
-  background: #f5f4f0;
-  color: #090d1a;
+.alabaster-cta {
+  background: #f8fafc;
+  color: #060913;
   box-shadow:
-    0 10px 30px -8px rgba(248, 176, 126, 0.28),
-    0 4px 16px -6px rgba(158, 180, 255, 0.25);
+    0 10px 28px -8px rgba(45, 212, 191, 0.32),
+    0 4px 16px -6px rgba(56, 189, 248, 0.24);
   transition:
     transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
     background-color 200ms ease,
     box-shadow 200ms ease;
 }
 
-.ivory-cta:hover {
+.alabaster-cta:hover {
   background: #ffffff;
   transform: translateY(-1px);
   box-shadow:
-    0 14px 34px -8px rgba(248, 176, 126, 0.4),
-    0 6px 20px -6px rgba(158, 180, 255, 0.35);
+    0 14px 34px -8px rgba(45, 212, 191, 0.45),
+    0 6px 20px -6px rgba(251, 191, 36, 0.25);
 }
 
-/* Browser surfaces: selection, focus-visible, dark scrollbar */
 ::selection {
-  background: rgba(248, 176, 126, 0.28);
-  color: #f5f4f0;
+  background: rgba(45, 212, 191, 0.26);
+  color: #f8fafc;
 }
 
 :focus-visible {
-  outline: 2px solid #9eb4ff;
+  outline: 2px solid #38bdf8;
   outline-offset: 2px;
 }
 
@@ -142,7 +140,7 @@ body {
 }
 
 ::-webkit-scrollbar-track {
-  background: #090d1a;
+  background: #060913;
 }
 
 ::-webkit-scrollbar-thumb {
@@ -151,14 +149,14 @@ body {
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(248, 176, 126, 0.45);
+  background: rgba(45, 212, 191, 0.45);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .twilight-glass,
-  .twilight-glass-hover:hover,
-  .ivory-cta,
-  .ivory-cta:hover {
+  .obsidian-glass,
+  .obsidian-glass-hover:hover,
+  .alabaster-cta,
+  .alabaster-cta:hover {
     transition: none;
     transform: none;
   }

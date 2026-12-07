@@ -3,156 +3,144 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import {
-  decayConciergePulse,
-  sceneSignals,
-  stepHoldEnergy,
-} from "@/lib/sceneSignals";
+import { sceneSignals } from "@/lib/sceneSignals";
 import { WebGLErrorBoundary } from "./WebGLErrorBoundary";
 
 /* -------------------------------------------------------------------------- */
 /*                               GLSL SHADERS                                 */
 /* -------------------------------------------------------------------------- */
 
-const CORE_SHELL_VERTEX = /* glsl */ `
+const LIQUID_CORE_VERTEX = /* glsl */ `
   uniform float uTime;
-  uniform float uEnergy;
+
   varying vec3 vNormalView;
   varying vec3 vViewPos;
   varying vec3 vLocalPos;
+  varying float vRipple;
+
+  float curlLiquid(vec3 p, float t) {
+    float f1 = sin(p.x * 2.15 + t * 0.65) * cos(p.y * 2.05 - t * 0.52);
+    float f2 = sin(p.z * 2.45 + t * 0.72) * cos(p.x * 1.85 + p.y * 1.9);
+    float f3 = sin((p.x - p.y + p.z) * 2.8 - t * 0.85);
+    return (f1 * 0.45 + f2 * 0.35 + f3 * 0.20) * 0.036;
+  }
 
   void main() {
-    float wave =
-      sin(position.x * 2.7 + uTime * 1.15) *
-      cos(position.y * 2.5 - uTime * 0.95) *
-      sin(position.z * 2.9 + uTime * 0.85);
-    float disp = wave * (0.022 + uEnergy * 0.048);
+    float disp = curlLiquid(position, uTime);
     vec3 displaced = position + normal * disp;
 
+    // Finite-difference analytical normal perturbation for silky liquid reflections
+    float eps = 0.04;
+    vec3 refAxis = abs(normal.y) > 0.9 ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 1.0, 0.0);
+    vec3 tA = normalize(cross(normal, refAxis));
+    vec3 tB = normalize(cross(normal, tA));
+    float dA = curlLiquid(position + tA * eps, uTime);
+    float dB = curlLiquid(position + tB * eps, uTime);
+    vec3 smoothNormal = normalize(
+      normal - tA * ((dA - disp) / eps) * 0.45 - tB * ((dB - disp) / eps) * 0.45
+    );
+
+    vRipple = disp;
     vLocalPos = position;
+
     vec4 mvPos = modelViewMatrix * vec4(displaced, 1.0);
     vViewPos = -mvPos.xyz;
-    vNormalView = normalize(normalMatrix * normal);
+    vNormalView = normalize(normalMatrix * smoothNormal);
     gl_Position = projectionMatrix * mvPos;
   }
 `;
 
-const INNER_MIST_FRAGMENT = /* glsl */ `
+const LIQUID_CORE_FRAGMENT = /* glsl */ `
   uniform float uTime;
-  uniform float uEnergy;
-  uniform vec3 uWarmTint;
-  uniform vec3 uCoolTint;
+  uniform float uGlobalOpacity;
+  uniform vec3 uPrimaryTeal;
+  uniform vec3 uAccentAmber;
 
   varying vec3 vNormalView;
   varying vec3 vViewPos;
   varying vec3 vLocalPos;
+  varying float vRipple;
 
   void main() {
     vec3 N = normalize(vNormalView);
     vec3 V = normalize(vViewPos);
-    float ndotv = clamp(abs(dot(N, V)), 0.0, 1.0);
-    // Soft center-weighted atmospheric glow (no sharp second sphere edge)
-    float centerGlow = pow(ndotv, 1.65);
+    float ndotv = clamp(dot(N, V), 0.0, 1.0);
 
-    float split = clamp(dot(normalize(N.xy + vec2(0.0001)), normalize(vec2(-0.75, 0.58))) * 0.5 + 0.5, 0.0, 1.0);
-    vec3 glowColor = mix(uCoolTint, uWarmTint, smoothstep(0.2, 0.82, split));
-    float pulse = 0.85 + 0.15 * sin(uTime * 1.4 + vLocalPos.y * 2.0);
+    // Velvety Fresnel rim + deep obsidian-blue translucent interior
+    float fresnelRim = pow(1.0 - ndotv, 2.7);
+    float midSheen = pow(1.0 - ndotv, 1.45);
+    float coreDepth = pow(ndotv, 1.9);
 
-    vec3 hotspotDir = normalize(vec3(-0.38, 0.42, 0.55));
-    float hotspot = pow(max(dot(normalize(vLocalPos), hotspotDir), 0.0), 4.0);
-    vec3 color = glowColor * 0.58 + vec3(1.0, 0.94, 0.88) * hotspot * 0.52;
+    vec3 obsidianInterior = vec3(0.022, 0.048, 0.115);
+    vec3 deepCyanGlass = vec3(0.055, 0.165, 0.285);
 
-    float alpha = centerGlow * (0.28 + uEnergy * 0.14) * pulse;
-    gl_FragColor = vec4(color, clamp(alpha, 0.0, 0.55));
-  }
-`;
+    // Warm golden-amber inner core luminescence off-center
+    vec3 amberAxis = normalize(vec3(-0.32, 0.28, 0.68));
+    float amberFocus = pow(max(dot(normalize(vLocalPos), amberAxis), 0.0), 3.6);
+    float wavePulse = 0.88 + 0.12 * sin(uTime * 0.95 + vRipple * 18.0);
 
-const CORE_SHELL_FRAGMENT = /* glsl */ `
-  uniform float uTime;
-  uniform float uEnergy;
-  uniform vec3 uWarmTint;
-  uniform vec3 uCoolTint;
+    // Specular optical studio highlight
+    vec3 keyLight = normalize(vec3(-0.48, 0.65, 0.62));
+    vec3 H = normalize(keyLight + V);
+    float specular = pow(max(dot(N, H), 0.0), 48.0);
 
-  varying vec3 vNormalView;
-  varying vec3 vViewPos;
-  varying vec3 vLocalPos;
+    vec3 color = mix(obsidianInterior, deepCyanGlass, midSheen * 0.68 + 0.15);
+    color += uAccentAmber * amberFocus * coreDepth * 0.62 * wavePulse;
+    color += uPrimaryTeal * fresnelRim * (1.18 + vRipple * 3.5);
+    color += uAccentAmber * fresnelRim * smoothstep(-0.2, 0.85, -N.x) * 0.28;
+    color += vec3(0.95, 0.98, 1.0) * specular * 0.42;
 
-  void main() {
-    vec3 N = normalize(vNormalView);
-    vec3 V = normalize(vViewPos);
-    float ndotv = clamp(abs(dot(N, V)), 0.0, 1.0);
-
-    float fresnelRim = pow(1.0 - ndotv, 2.55);
-    float softBody = pow(1.0 - ndotv, 1.15);
-
-    // Bi-chromatic rim split: warm champagne-peach upper-left vs cool sapphire-periwinkle right
-    float split = clamp(dot(normalize(N.xy + vec2(0.0001)), normalize(vec2(-0.78, 0.58))) * 0.5 + 0.5, 0.0, 1.0);
-    vec3 rimColor = mix(uCoolTint, uWarmTint, smoothstep(0.18, 0.84, split));
-
-    // Internal caustic veil
-    float caustic = 0.5 + 0.5 * sin(vLocalPos.x * 3.1 - uTime * 0.9 + cos(vLocalPos.y * 2.8 + uTime * 0.65));
-    vec3 mistColor = mix(uCoolTint * 0.55, uWarmTint * 0.72, caustic * 0.45);
-
-    // Off-center incandescent hotspot inside upper-left hemisphere
-    vec3 hotspotDir = normalize(vec3(-0.38, 0.42, 0.55));
-    float hotspot = pow(max(dot(normalize(vLocalPos), hotspotDir), 0.0), 5.0);
-
-    vec3 color = mistColor * (0.34 + softBody * 0.45);
-    color += rimColor * fresnelRim * (1.25 + uEnergy * 0.55);
-    color += vec3(1.0, 0.95, 0.89) * hotspot * (0.48 + uEnergy * 0.35);
-
-    float alpha = clamp(0.16 + softBody * 0.28 + fresnelRim * 0.78, 0.0, 0.94);
+    float alpha = clamp((0.36 + midSheen * 0.34 + fresnelRim * 0.62) * uGlobalOpacity, 0.0, 0.94);
     gl_FragColor = vec4(color, alpha);
   }
 `;
 
-const TRAIL_VERTEX = /* glsl */ `
+const ORBIT_RING_VERTEX = /* glsl */ `
+  varying vec3 vLocalPos;
   varying vec2 vUv;
-  varying vec3 vNormalView;
-  varying vec3 vViewPos;
 
   void main() {
     vUv = uv;
-    vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
-    vViewPos = -mvPos.xyz;
-    vNormalView = normalize(normalMatrix * normal);
-    gl_Position = projectionMatrix * mvPos;
+    vLocalPos = position;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
   }
 `;
 
-const TRAIL_FRAGMENT = /* glsl */ `
+const ORBIT_RING_FRAGMENT = /* glsl */ `
   uniform float uTime;
   uniform float uSpeed;
   uniform float uPhase;
-  uniform float uEnergy;
+  uniform float uInnerR;
+  uniform float uOuterR;
   uniform float uOpacity;
-  uniform vec3 uColorA;
-  uniform vec3 uColorB;
+  uniform vec3 uColor;
+  uniform float uDashed;
 
-  varying vec2 vUv;
-  varying vec3 vNormalView;
-  varying vec3 vViewPos;
+  varying vec3 vLocalPos;
 
   void main() {
-    vec3 N = normalize(vNormalView);
-    vec3 V = normalize(vViewPos);
-    float coreMask = pow(clamp(abs(dot(N, V)), 0.0, 1.0), 0.65);
+    float r = length(vLocalPos.xy);
+    float radialNorm = clamp((r - uInnerR) / max(0.0001, uOuterR - uInnerR), 0.0, 1.0);
+    // Razor-thin Gaussian cross-section
+    float radialGlow = exp(-pow((radialNorm - 0.5) * 3.2, 2.0));
 
-    float flow = fract(vUv.x * 1.45 - uTime * uSpeed + uPhase);
-    float cometA = smoothstep(0.45, 0.96, flow) * smoothstep(1.0, 0.95, flow);
-    float flowB = fract(vUv.x * 1.45 - uTime * uSpeed + uPhase + 0.5);
-    float cometB = smoothstep(0.55, 0.97, flowB) * smoothstep(1.0, 0.96, flowB);
+    float angle = atan(vLocalPos.y, vLocalPos.x);
+    float arcPhase = fract((angle / 6.2831853) - uTime * uSpeed + uPhase);
 
-    float pulse = max(cometA, cometB * 0.72);
-    float baseStrand = 0.14 + 0.12 * sin(vUv.x * 6.28318 + uTime);
+    // Smooth single-arc fade dissolving into space
+    float arcAlpha = smoothstep(0.05, 0.62, arcPhase) * smoothstep(1.0, 0.82, arcPhase);
+    float subtleBase = 0.08 + 0.92 * pow(arcAlpha, 1.35);
 
-    vec3 grad = mix(uColorA, uColorB, 0.5 + 0.5 * sin(vUv.x * 6.28318 + uPhase * 4.0));
-    vec3 hotHead = vec3(1.0, 0.98, 0.95);
+    float dashMask = 1.0;
+    if (uDashed > 0.5) {
+      float ticks = smoothstep(0.2, 0.55, sin(angle * 36.0 - uTime * 2.0));
+      dashMask = 0.35 + 0.65 * ticks;
+    }
 
-    vec3 color = mix(grad, hotHead, pow(pulse, 2.2) * 0.72);
-    float intensity = (baseStrand + pulse * (1.28 + uEnergy * 0.85)) * coreMask * uOpacity;
+    vec3 highlight = mix(uColor, vec3(0.96, 0.98, 1.0), pow(arcAlpha, 4.0) * 0.55);
+    float alpha = radialGlow * subtleBase * dashMask * uOpacity;
 
-    gl_FragColor = vec4(color * intensity, clamp(intensity, 0.0, 1.0));
+    gl_FragColor = vec4(highlight * (1.1 + arcAlpha * 0.45), clamp(alpha, 0.0, 0.92));
   }
 `;
 
@@ -170,16 +158,16 @@ const AURA_FRAGMENT = /* glsl */ `
   varying vec2 vUv;
 
   void main() {
-    vec2 centered = vUv * 2.0 - 1.0;
-    float d = length(centered);
-    float falloff = exp(-d * d * 3.1) * smoothstep(1.0, 0.12, d);
-    gl_FragColor = vec4(uColor, falloff * uOpacity);
+    vec2 c = vUv * 2.0 - 1.0;
+    float d = length(c);
+    float glow = exp(-d * d * 3.6) * smoothstep(1.0, 0.18, d);
+    gl_FragColor = vec4(uColor, glow * uOpacity);
   }
 `;
 
-const SHIELD_FRAGMENT = /* glsl */ `
+const PROTECTIVE_SHELL_FRAGMENT = /* glsl */ `
   uniform float uTime;
-  uniform float uVisibility;
+  uniform float uOpacity;
   varying vec3 vNormalView;
   varying vec3 vViewPos;
   varying vec3 vLocalPos;
@@ -187,165 +175,78 @@ const SHIELD_FRAGMENT = /* glsl */ `
   void main() {
     vec3 N = normalize(vNormalView);
     vec3 V = normalize(vViewPos);
-    float ndotv = clamp(abs(dot(N, V)), 0.0, 1.0);
-    float fresnel = pow(1.0 - ndotv, 2.4);
-    float scan = 0.5 + 0.5 * sin(vLocalPos.y * 6.0 - uTime * 2.4);
-    vec3 color = mix(vec3(0.45, 0.56, 1.0), vec3(0.75, 0.62, 1.0), scan);
-    float alpha = (0.08 + fresnel * 0.52 + scan * 0.06) * uVisibility;
-    gl_FragColor = vec4(color, alpha);
+    float ndotv = clamp(dot(N, V), 0.0, 1.0);
+    float fresnel = pow(1.0 - ndotv, 3.0);
+    float band = 0.5 + 0.5 * sin(vLocalPos.y * 4.5 - uTime * 1.8);
+    vec3 col = mix(vec3(0.22, 0.74, 0.97), vec3(0.55, 0.52, 0.98), band);
+    float alpha = (0.03 + fresnel * 0.52) * uOpacity;
+    gl_FragColor = vec4(col, alpha);
   }
 `;
 
-const STARDUST_VERTEX = /* glsl */ `
+const PARTICLE_VERTEX = /* glsl */ `
   uniform float uTime;
   uniform float uPixelRatio;
   attribute float aScale;
   attribute float aPhase;
   varying float vAlpha;
-  varying float vPhase;
+  varying float vWarm;
 
   void main() {
-    vPhase = aPhase;
+    vWarm = step(0.68, fract(aPhase * 5.37));
+    float angle = uTime * (0.06 + aPhase * 0.06);
+    float s = sin(angle);
+    float c = cos(angle);
+
     vec3 p = position;
-    p.y += sin(uTime * 0.32 + aPhase * 6.283) * 0.16;
-    p.x += cos(uTime * 0.24 + aPhase * 4.5) * 0.12;
+    vec3 rotated = vec3(p.x * c - p.z * s, p.y + sin(uTime * 0.5 + aPhase * 6.283) * 0.08, p.x * s + p.z * c);
 
-    vec4 mvPos = modelViewMatrix * vec4(p, 1.0);
+    vec4 mvPos = modelViewMatrix * vec4(rotated, 1.0);
     gl_Position = projectionMatrix * mvPos;
-    gl_PointSize = aScale * uPixelRatio * (22.0 / max(1.5, -mvPos.z));
-    vAlpha = 0.32 + 0.38 * sin(uTime * 0.9 + aPhase * 6.283);
+    gl_PointSize = aScale * uPixelRatio * (18.0 / max(1.8, -mvPos.z));
+    vAlpha = 0.35 + 0.45 * sin(uTime * 1.1 + aPhase * 6.283);
   }
 `;
 
-const STARDUST_FRAGMENT = /* glsl */ `
-  uniform float uEnergy;
+const PARTICLE_FRAGMENT = /* glsl */ `
+  uniform float uGlobalOpacity;
   varying float vAlpha;
-  varying float vPhase;
+  varying float vWarm;
 
   void main() {
-    vec2 c = gl_PointCoord - 0.5;
-    float d = length(c);
+    vec2 uv = gl_PointCoord - 0.5;
+    float d = length(uv);
     if (d > 0.5) discard;
-    float soft = smoothstep(0.5, 0.05, d);
-    vec3 warm = vec3(0.98, 0.72, 0.54);
-    vec3 cool = vec3(0.62, 0.74, 1.0);
-    vec3 color = mix(cool, warm, step(0.58, fract(vPhase * 7.13)));
-    gl_FragColor = vec4(color, soft * (vAlpha + uEnergy * 0.22));
+    float soft = smoothstep(0.5, 0.06, d);
+    vec3 teal = vec3(0.22, 0.78, 0.92);
+    vec3 amber = vec3(0.98, 0.75, 0.16);
+    vec3 col = mix(teal, amber, vWarm);
+    gl_FragColor = vec4(col, soft * vAlpha * uGlobalOpacity);
   }
 `;
 
 /* -------------------------------------------------------------------------- */
-/*                         GEOMETRY GENERATORS                                */
+/*                         HELPERS & CHOREOGRAPHY                             */
 /* -------------------------------------------------------------------------- */
 
-interface TrailConfig {
-  geometry: THREE.TubeGeometry;
-  speed: number;
-  phase: number;
-  warm: boolean;
-  scaleFactor: number;
-}
-
-function buildOrbitalTrails(isMobile: boolean): TrailConfig[] {
-  const specs = [
-    // Inner glowing embrace ribbons
-    { rx: 2.15, ry: 1.55, rz: 1.9, tiltX: 0.45, tiltY: 0.3, tiltZ: 0.2, speed: 0.24, phase: 0.12, warm: true, r: 0.022, scaleFactor: 1.0 },
-    { rx: 2.25, ry: 1.65, rz: 1.85, tiltX: -0.62, tiltY: 0.72, tiltZ: -0.35, speed: 0.21, phase: 0.48, warm: false, r: 0.022, scaleFactor: 1.0 },
-    { rx: 1.98, ry: 1.92, rz: 1.68, tiltX: 0.95, tiltY: -0.4, tiltZ: 0.65, speed: 0.28, phase: 0.77, warm: true, r: 0.018, scaleFactor: 1.0 },
-    { rx: 2.38, ry: 1.48, rz: 2.12, tiltX: -0.25, tiltY: -0.88, tiltZ: 0.48, speed: 0.19, phase: 0.29, warm: false, r: 0.02, scaleFactor: 1.0 },
-    { rx: 2.05, ry: 2.15, rz: 1.55, tiltX: 1.15, tiltY: 0.25, tiltZ: -0.78, speed: 0.26, phase: 0.64, warm: true, r: 0.017, scaleFactor: 1.0 },
-    { rx: 2.48, ry: 1.72, rz: 1.95, tiltX: -0.88, tiltY: -0.22, tiltZ: 0.92, speed: 0.22, phase: 0.91, warm: false, r: 0.019, scaleFactor: 1.0 },
-    // Wide sweeping atmospheric orbital arcs across viewport
-    { rx: 3.45, ry: 1.95, rz: 2.25, tiltX: 0.32, tiltY: 0.55, tiltZ: -0.28, speed: 0.16, phase: 0.05, warm: true, r: 0.026, scaleFactor: 1.08 },
-    { rx: 3.75, ry: 2.15, rz: 2.45, tiltX: -0.48, tiltY: -0.45, tiltZ: 0.36, speed: 0.15, phase: 0.38, warm: false, r: 0.025, scaleFactor: 1.1 },
-    { rx: 4.15, ry: 1.75, rz: 2.65, tiltX: 0.68, tiltY: -0.62, tiltZ: -0.42, speed: 0.14, phase: 0.69, warm: true, r: 0.024, scaleFactor: 1.12 },
-    { rx: 3.9, ry: 2.35, rz: 2.15, tiltX: -0.76, tiltY: 0.38, tiltZ: 0.52, speed: 0.17, phase: 0.84, warm: false, r: 0.022, scaleFactor: 1.08 },
-    { rx: 4.45, ry: 1.55, rz: 2.85, tiltX: 0.2, tiltY: 0.82, tiltZ: 0.24, speed: 0.13, phase: 0.53, warm: false, r: 0.021, scaleFactor: 1.15 },
-    { rx: 3.25, ry: 2.45, rz: 1.95, tiltX: -0.35, tiltY: 0.9, tiltZ: -0.6, speed: 0.18, phase: 0.21, warm: true, r: 0.02, scaleFactor: 1.05 },
-  ];
-
-  const tubularSegments = isMobile ? 64 : 112;
-  const radialSegments = isMobile ? 6 : 8;
-  const euler = new THREE.Euler();
-
-  return specs.map((spec) => {
-    euler.set(spec.tiltX, spec.tiltY, spec.tiltZ);
-    const pts: THREE.Vector3[] = [];
-    const steps = 40;
-    for (let i = 0; i < steps; i++) {
-      const a = (i / steps) * Math.PI * 2;
-      const wobble = 1.0 + 0.08 * Math.sin(a * 3.0 + spec.phase * 6.0);
-      const v = new THREE.Vector3(
-        Math.cos(a) * spec.rx * wobble,
-        Math.sin(a) * spec.ry,
-        Math.sin(a * 2.0 + spec.phase * 4.0) * spec.rz * 0.45
-      );
-      v.applyEuler(euler);
-      pts.push(v);
-    }
-    const curve = new THREE.CatmullRomCurve3(pts, true);
-    const geometry = new THREE.TubeGeometry(
-      curve,
-      tubularSegments,
-      spec.r,
-      radialSegments,
-      true
-    );
-    return {
-      geometry,
-      speed: spec.speed,
-      phase: spec.phase,
-      warm: spec.warm,
-      scaleFactor: spec.scaleFactor,
-    };
-  });
-}
-
-function buildInternalFilaments(isMobile: boolean): TrailConfig[] {
-  const count = isMobile ? 6 : 10;
-  const configs: TrailConfig[] = [];
-  const tubularSegments = isMobile ? 36 : 56;
-
-  for (let idx = 0; idx < count; idx++) {
-    const phi0 = (idx / count) * Math.PI * 2;
-    const pts: THREE.Vector3[] = [];
-    for (let s = 0; s <= 14; s++) {
-      const u = s / 14;
-      const theta = u * Math.PI * 2;
-      const r = 0.62 + 0.88 * Math.abs(Math.sin(theta * 1.5 + idx * 0.7));
-      const x = Math.cos(theta + phi0) * Math.sin(u * Math.PI + idx * 0.4) * r;
-      const y = Math.sin(theta * 1.2 + idx * 0.9) * r * 0.85;
-      const z = Math.cos(u * Math.PI * 2 + phi0 * 1.4) * r * 0.75;
-      pts.push(new THREE.Vector3(x, y, z));
-    }
-    const curve = new THREE.CatmullRomCurve3(pts, true);
-    configs.push({
-      geometry: new THREE.TubeGeometry(curve, tubularSegments, 0.015, 6, true),
-      speed: 0.34 + (idx % 3) * 0.08,
-      phase: (idx * 0.19) % 1,
-      warm: idx % 2 === 0,
-      scaleFactor: 1,
-    });
-  }
-  return configs;
-}
-
-function buildStardust(count: number) {
+function buildOrbitalParticles(count: number) {
   const positions = new Float32Array(count * 3);
   const scales = new Float32Array(count);
   const phases = new Float32Array(count);
 
   for (let i = 0; i < count; i++) {
-    const idx3 = i * 3;
-    // Deterministic golden-ratio pseudo-distribution (SSR-safe & repeatable)
     const r1 = ((Math.sin(i * 12.9898) * 43758.5453) % 1 + 1) % 1;
     const r2 = ((Math.sin(i * 78.233) * 43758.5453) % 1 + 1) % 1;
     const r3 = ((Math.sin(i * 39.425) * 43758.5453) % 1 + 1) % 1;
 
-    positions[idx3] = (r1 - 0.5) * 20;
-    positions[idx3 + 1] = (r2 - 0.5) * 14;
-    positions[idx3 + 2] = -1.5 - r3 * 9.5;
-    scales[i] = 0.65 + r1 * 1.45;
+    const theta = r1 * Math.PI * 2;
+    const radius = 1.75 + r2 * 1.25;
+    const y = (r3 - 0.5) * 1.9;
+
+    positions[i * 3] = Math.cos(theta) * radius;
+    positions[i * 3 + 1] = y;
+    positions[i * 3 + 2] = Math.sin(theta) * radius;
+    scales[i] = 0.9 + r1 * 1.4;
     phases[i] = r2;
   }
 
@@ -356,56 +257,56 @@ function buildStardust(count: number) {
   return geo;
 }
 
-/* -------------------------------------------------------------------------- */
-/*                       6-ACT KEYFRAME CHOREOGRAPHY                          */
-/* -------------------------------------------------------------------------- */
-
-interface KeyframePose {
+interface ChoreographyPose {
   t: number;
   x: number;
   y: number;
   z: number;
   scale: number;
-  spread: number;
-  camZ: number;
+  opacity: number;
 }
 
-const DESKTOP_POSES: KeyframePose[] = [
-  { t: 0.0, x: 1.95, y: 0.06, z: 0.0, scale: 1.0, spread: 1.0, camZ: 7.5 },    // Act 1: Hero (right orb)
-  { t: 0.22, x: -1.85, y: -0.05, z: -0.2, scale: 0.94, spread: 1.08, camZ: 7.2 }, // Act 2: Concierge (left orb)
-  { t: 0.38, x: 1.95, y: 0.08, z: 0.1, scale: 0.92, spread: 0.98, camZ: 7.3 },  // Act 3.1: Merchant AI (right + amber rings)
-  { t: 0.50, x: -1.9, y: 0.0, z: 0.0, scale: 0.92, spread: 1.05, camZ: 7.4 },   // Act 3.2: DuyDev Studio (left + docker nodes)
-  { t: 0.62, x: 1.9, y: -0.06, z: 0.1, scale: 0.95, spread: 1.02, camZ: 7.2 },  // Act 3.3: DanDan (right + ONNX shield)
-  { t: 0.74, x: 0.0, y: 0.05, z: -0.8, scale: 0.86, spread: 1.28, camZ: 8.1 },  // Act 4: Skills Constellation
-  { t: 0.87, x: 0.0, y: -0.15, z: -1.2, scale: 0.82, spread: 1.38, camZ: 8.4 }, // Act 5: Credentials Horizon
-  { t: 1.0, x: 0.0, y: 0.12, z: -0.35, scale: 1.04, spread: 1.12, camZ: 7.4 },  // Act 6: Center-Stage Finale
+const CHOREOGRAPHY: ChoreographyPose[] = [
+  { t: 0.0, x: 2.15, y: -0.15, z: 0.0, scale: 0.98, opacity: 1.0 },   // Act 1: Hero (right side, below navbar)
+  { t: 0.23, x: 2.25, y: 0.0, z: 0.0, scale: 0.94, opacity: 0.94 },    // Act 2.1: Merchant AI Copilot (card left -> orb right)
+  { t: 0.37, x: -2.25, y: 0.0, z: 0.0, scale: 0.94, opacity: 0.94 },   // Act 2.2: DuyDev Studio (card right -> orb left)
+  { t: 0.53, x: 2.25, y: -0.05, z: 0.0, scale: 0.94, opacity: 0.94 },  // Act 2.3: DanDan (card left -> orb right)
+  { t: 0.70, x: 2.75, y: -1.15, z: -1.2, scale: 0.68, opacity: 0.35 }, // Act 3: Skills (calm corner ambient)
+  { t: 0.85, x: -2.7, y: -1.15, z: -1.3, scale: 0.66, opacity: 0.35 }, // Act 4: Credentials (calm opposite corner)
+  { t: 1.0, x: 2.45, y: -1.1, z: -1.1, scale: 0.68, opacity: 0.36 },   // Act 5: Contact (calm horizon corner)
 ];
 
-function sampleChoreography(scroll: number, isMobile: boolean) {
-  let a = DESKTOP_POSES[0];
-  let b = DESKTOP_POSES[DESKTOP_POSES.length - 1];
-  for (let i = 0; i < DESKTOP_POSES.length - 1; i++) {
-    if (scroll >= DESKTOP_POSES[i].t && scroll <= DESKTOP_POSES[i + 1].t) {
-      a = DESKTOP_POSES[i];
-      b = DESKTOP_POSES[i + 1];
+function samplePose(scroll: number, isMobile: boolean) {
+  let a = CHOREOGRAPHY[0];
+  let b = CHOREOGRAPHY[CHOREOGRAPHY.length - 1];
+  for (let i = 0; i < CHOREOGRAPHY.length - 1; i++) {
+    if (scroll >= CHOREOGRAPHY[i].t && scroll <= CHOREOGRAPHY[i + 1].t) {
+      a = CHOREOGRAPHY[i];
+      b = CHOREOGRAPHY[i + 1];
       break;
     }
   }
   const span = Math.max(0.0001, b.t - a.t);
   const raw = THREE.MathUtils.clamp((scroll - a.t) / span, 0, 1);
-  const k = raw * raw * (3 - 2 * raw); // smoothstep
+  const k = raw * raw * (3 - 2 * raw);
 
-  const xScale = isMobile ? 0.32 : 1.0;
-  const mobileScaleMul = isMobile ? 0.64 : 1.0;
-  const mobileCamAdd = isMobile ? 1.55 : 0.0;
+  if (isMobile) {
+    // On mobile, stay tucked low-right & restrained so foreground text stays crystal clear
+    return {
+      x: 0.72,
+      y: -1.75,
+      z: -1.1,
+      scale: 0.56,
+      opacity: THREE.MathUtils.lerp(0.46, 0.28, scroll),
+    };
+  }
 
   return {
-    x: THREE.MathUtils.lerp(a.x, b.x, k) * xScale,
-    y: THREE.MathUtils.lerp(a.y, b.y, k) + (isMobile ? -0.95 : 0),
-    z: THREE.MathUtils.lerp(a.z, b.z, k) - (isMobile ? 0.65 : 0),
-    scale: THREE.MathUtils.lerp(a.scale, b.scale, k) * mobileScaleMul,
-    spread: THREE.MathUtils.lerp(a.spread, b.spread, k),
-    camZ: THREE.MathUtils.lerp(a.camZ, b.camZ, k) + mobileCamAdd,
+    x: THREE.MathUtils.lerp(a.x, b.x, k),
+    y: THREE.MathUtils.lerp(a.y, b.y, k),
+    z: THREE.MathUtils.lerp(a.z, b.z, k),
+    scale: THREE.MathUtils.lerp(a.scale, b.scale, k),
+    opacity: THREE.MathUtils.lerp(a.opacity, b.opacity, k),
   };
 }
 
@@ -414,82 +315,92 @@ function bandWeight(val: number, center: number, halfWidth: number): number {
   return d >= 1 ? 0 : 1 - d * d * (3 - 2 * d);
 }
 
+const SKILL_TINTS: Record<number, { teal: [number, number, number]; amber: [number, number, number] }> = {
+  0: { teal: [0.176, 0.831, 0.749], amber: [0.984, 0.749, 0.141] }, // #2dd4bf + #fbbf24
+  1: { teal: [0.220, 0.741, 0.973], amber: [0.984, 0.749, 0.141] }, // AI Agent: cyan-sky + amber
+  2: { teal: [0.176, 0.831, 0.749], amber: [0.961, 0.620, 0.043] }, // Core Langs: teal + gold
+  3: { teal: [0.320, 0.820, 0.990], amber: [0.220, 0.741, 0.973] }, // Infra/Docker: cool ice cyan
+  4: { teal: [0.480, 0.760, 0.980], amber: [0.984, 0.749, 0.141] }, // Tools: sky + amber
+};
+
 /* -------------------------------------------------------------------------- */
 /*                           R3F SCENE COMPONENT                              */
 /* -------------------------------------------------------------------------- */
 
-const SKILL_PALETTES: Record<number, { warm: [number, number, number]; cool: [number, number, number] }> = {
-  0: { warm: [0.973, 0.690, 0.494], cool: [0.435, 0.549, 1.0] },      // Default peach + sapphire
-  1: { warm: [1.0, 0.64, 0.48], cool: [0.68, 0.48, 1.0] },           // AI Agent: coral + violet
-  2: { warm: [0.98, 0.76, 0.46], cool: [0.35, 0.76, 0.96] },         // Core Langs: amber + cyan
-  3: { warm: [0.52, 0.85, 0.98], cool: [0.38, 0.58, 1.0] },          // Infra/Docker: ice + cobalt
-  4: { warm: [0.95, 0.72, 0.62], cool: [0.58, 0.72, 1.0] },          // Tools: rose-peach + periwinkle
-};
-
-function SpatialCoreRig({ isMobile }: { isMobile: boolean }) {
+function LiquidNeuralCoreRig({ isMobile }: { isMobile: boolean }) {
   const rigRef = useRef<THREE.Group>(null);
-  const coreGroupRef = useRef<THREE.Group>(null);
-  const internalGroupRef = useRef<THREE.Group>(null);
-  const trailsGroupRef = useRef<THREE.Group>(null);
-  const scannerGroupRef = useRef<THREE.Group>(null);
-  const dockerGroupRef = useRef<THREE.Group>(null);
+  const ringsGroupRef = useRef<THREE.Group>(null);
+  const scannerRingRef = useRef<THREE.Mesh>(null);
+  const studioHalosRef = useRef<THREE.Group>(null);
   const shieldMeshRef = useRef<THREE.Mesh>(null);
 
-  const shellMatRef = useRef<THREE.ShaderMaterial>(null);
-  const innerShellMatRef = useRef<THREE.ShaderMaterial>(null);
+  const coreMatRef = useRef<THREE.ShaderMaterial>(null);
+  const ringMatRefs = useRef<(THREE.ShaderMaterial | null)[]>([]);
+  const scannerMatRef = useRef<THREE.ShaderMaterial>(null);
+  const studioMatRefs = useRef<(THREE.ShaderMaterial | null)[]>([]);
   const shieldMatRef = useRef<THREE.ShaderMaterial>(null);
-  const stardustMatRef = useRef<THREE.ShaderMaterial>(null);
-  const trailMatRefs = useRef<(THREE.ShaderMaterial | null)[]>([]);
-  const filamentMatRefs = useRef<(THREE.ShaderMaterial | null)[]>([]);
-  const scannerMatRefs = useRef<(THREE.MeshBasicMaterial | null)[]>([]);
-  const dockerMatRefs = useRef<(THREE.MeshBasicMaterial | null)[]>([]);
+  const particleMatRef = useRef<THREE.ShaderMaterial>(null);
+  const auraCyanMatRef = useRef<THREE.ShaderMaterial>(null);
+  const auraAmberMatRef = useRef<THREE.ShaderMaterial>(null);
 
   const smoothedScroll = useRef(0);
   const smoothedPointer = useRef({ x: 0, y: 0 });
-  const smoothedWarm = useRef(new THREE.Color(0.973, 0.69, 0.494));
-  const smoothedCool = useRef(new THREE.Color(0.435, 0.549, 1.0));
-  const targetWarm = useMemo(() => new THREE.Color(), []);
-  const targetCool = useMemo(() => new THREE.Color(), []);
+  const smoothedOpacity = useRef(1);
+  const smoothedTeal = useRef(new THREE.Color(0.176, 0.831, 0.749));
+  const smoothedAmber = useRef(new THREE.Color(0.984, 0.749, 0.141));
+  const targetTeal = useMemo(() => new THREE.Color(), []);
+  const targetAmber = useMemo(() => new THREE.Color(), []);
 
-  const orbitalTrails = useMemo(() => buildOrbitalTrails(isMobile), [isMobile]);
-  const internalFilaments = useMemo(
-    () => buildInternalFilaments(isMobile),
-    [isMobile]
-  );
-  const stardustGeo = useMemo(
-    () => buildStardust(isMobile ? 620 : 1450),
+  const particlesGeo = useMemo(
+    () => buildOrbitalParticles(isMobile ? 42 : 82),
     [isMobile]
   );
 
-  const dockerNodeOffsets = useMemo(
-    () =>
-      Array.from({ length: 6 }, (_, i) => {
-        const angle = (i / 6) * Math.PI * 2;
-        return new THREE.Vector3(
-          Math.cos(angle) * 2.55,
-          Math.sin(angle * 2) * 0.72,
-          Math.sin(angle) * 2.55
-        );
-      }),
+  const ringSpecs = useMemo(
+    () => [
+      { inner: 1.84, outer: 1.872, rot: [1.12, 0.34, 0.18] as const, speed: 0.085, phase: 0.12, color: "#2dd4bf" },
+      { inner: 2.12, outer: 2.148, rot: [0.68, -0.52, -0.35] as const, speed: -0.068, phase: 0.47, color: "#fbbf24" },
+      { inner: 2.38, outer: 2.404, rot: [1.44, 0.18, 0.62] as const, speed: 0.055, phase: 0.81, color: "#38bdf8" },
+    ],
     []
   );
 
-  const shellUniforms = useMemo(
+  const coreUniforms = useMemo(
     () => ({
       uTime: { value: 0 },
-      uEnergy: { value: 0 },
-      uWarmTint: { value: new THREE.Color(0.973, 0.69, 0.494) },
-      uCoolTint: { value: new THREE.Color(0.435, 0.549, 1.0) },
+      uGlobalOpacity: { value: 1 },
+      uPrimaryTeal: { value: new THREE.Color("#2dd4bf") },
+      uAccentAmber: { value: new THREE.Color("#fbbf24") },
     }),
     []
   );
 
-  const innerShellUniforms = useMemo(
+  const auraCyanUniforms = useMemo(
+    () => ({
+      uColor: { value: new THREE.Color("#2dd4bf") },
+      uOpacity: { value: 0.16 },
+    }),
+    []
+  );
+
+  const auraAmberUniforms = useMemo(
+    () => ({
+      uColor: { value: new THREE.Color("#f59e0b") },
+      uOpacity: { value: 0.12 },
+    }),
+    []
+  );
+
+  const scannerUniforms = useMemo(
     () => ({
       uTime: { value: 0 },
-      uEnergy: { value: 0 },
-      uWarmTint: { value: new THREE.Color(1.0, 0.74, 0.54) },
-      uCoolTint: { value: new THREE.Color(0.54, 0.66, 1.0) },
+      uSpeed: { value: 0.16 },
+      uPhase: { value: 0.25 },
+      uInnerR: { value: 1.72 },
+      uOuterR: { value: 1.76 },
+      uOpacity: { value: 0 },
+      uColor: { value: new THREE.Color("#fbbf24") },
+      uDashed: { value: 1.0 },
     }),
     []
   );
@@ -497,413 +408,296 @@ function SpatialCoreRig({ isMobile }: { isMobile: boolean }) {
   const shieldUniforms = useMemo(
     () => ({
       uTime: { value: 0 },
-      uVisibility: { value: 0 },
+      uOpacity: { value: 0 },
     }),
     []
   );
 
-  const stardustUniforms = useMemo(
+  const particleUniforms = useMemo(
     () => ({
       uTime: { value: 0 },
-      uPixelRatio: { value: typeof window !== "undefined" ? Math.min(window.devicePixelRatio, 1.5) : 1 },
-      uEnergy: { value: 0 },
+      uPixelRatio: {
+        value: typeof window !== "undefined" ? Math.min(window.devicePixelRatio, 1.5) : 1,
+      },
+      uGlobalOpacity: { value: 1 },
     }),
     []
   );
 
-  const auraWarmUniforms = useMemo(
-    () => ({
-      uColor: { value: new THREE.Color("#f8b07e") },
-      uOpacity: { value: 0.24 },
-    }),
-    []
-  );
-
-  const auraCoolUniforms = useMemo(
-    () => ({
-      uColor: { value: new THREE.Color("#6f8cff") },
-      uOpacity: { value: 0.26 },
-    }),
-    []
-  );
-
-  const auraCoreUniforms = useMemo(
-    () => ({
-      uColor: { value: new THREE.Color("#ffe4d1") },
-      uOpacity: { value: 0.22 },
-    }),
-    []
-  );
-
-  const sphereSegments = isMobile ? 36 : 64;
+  const sphereSegments = isMobile ? 64 : 128;
 
   useFrame((state, delta) => {
     const dt = Math.min(delta, 0.05);
-    const motionScale = sceneSignals.reducedMotion ? 0.15 : 1.0;
-
-    stepHoldEnergy(dt);
-    decayConciergePulse(dt);
+    const speed = sceneSignals.reducedMotion ? 0.12 : 1.0;
 
     smoothedScroll.current = THREE.MathUtils.lerp(
       smoothedScroll.current,
       sceneSignals.scrollProgress,
-      1 - Math.exp(-5.2 * dt)
+      1 - Math.exp(-5.0 * dt)
     );
     smoothedPointer.current.x = THREE.MathUtils.lerp(
       smoothedPointer.current.x,
       sceneSignals.pointerX,
-      1 - Math.exp(-5.0 * dt)
+      1 - Math.exp(-4.5 * dt)
     );
     smoothedPointer.current.y = THREE.MathUtils.lerp(
       smoothedPointer.current.y,
       sceneSignals.pointerY,
-      1 - Math.exp(-5.0 * dt)
+      1 - Math.exp(-4.5 * dt)
     );
 
     const scroll = smoothedScroll.current;
-    const totalEnergy = Math.min(
-      1.3,
-      sceneSignals.holdEnergy + sceneSignals.conciergePulse * 0.9
-    );
-    const t = state.clock.elapsedTime * motionScale;
+    const t = state.clock.elapsedTime * speed;
+    const pose = samplePose(scroll, isMobile);
+    const modalDim = 1.0 - sceneSignals.modalOpen * 0.45;
+    const targetOp = pose.opacity * modalDim;
 
-    // 1. Sample 6-Act scroll choreography + pointer parallax + hold zoom
-    const pose = sampleChoreography(scroll, isMobile);
-    if (rigRef.current) {
-      const targetX = pose.x + smoothedPointer.current.x * 0.28;
-      const targetY = pose.y + smoothedPointer.current.y * 0.22;
-      const targetZ = pose.z - sceneSignals.modalOpen * 0.85;
-      rigRef.current.position.set(targetX, targetY, targetZ);
-
-      const pulseScale = pose.scale * (1.0 + totalEnergy * 0.14);
-      rigRef.current.scale.setScalar(pulseScale);
-    }
-
-    state.camera.position.z = THREE.MathUtils.lerp(
-      state.camera.position.z,
-      pose.camZ - sceneSignals.holdEnergy * 0.65,
+    smoothedOpacity.current = THREE.MathUtils.lerp(
+      smoothedOpacity.current,
+      targetOp,
       1 - Math.exp(-4.5 * dt)
     );
-    state.camera.position.x = smoothedPointer.current.x * 0.18;
-    state.camera.position.y = smoothedPointer.current.y * 0.14;
 
-    // 2. Skill hover chromatic shift
-    const pal = SKILL_PALETTES[sceneSignals.skillAccentIndex] ?? SKILL_PALETTES[0];
-    targetWarm.setRGB(pal.warm[0], pal.warm[1], pal.warm[2]);
-    targetCool.setRGB(pal.cool[0], pal.cool[1], pal.cool[2]);
-    smoothedWarm.current.lerp(targetWarm, 1 - Math.exp(-4.0 * dt));
-    smoothedCool.current.lerp(targetCool, 1 - Math.exp(-4.0 * dt));
+    // Skill hover tint interpolation
+    const pal = SKILL_TINTS[sceneSignals.skillAccentIndex] ?? SKILL_TINTS[0];
+    targetTeal.setRGB(pal.teal[0], pal.teal[1], pal.teal[2]);
+    targetAmber.setRGB(pal.amber[0], pal.amber[1], pal.amber[2]);
+    smoothedTeal.current.lerp(targetTeal, 1 - Math.exp(-4.0 * dt));
+    smoothedAmber.current.lerp(targetAmber, 1 - Math.exp(-4.0 * dt));
 
-    // 3. Update core shell & inner mist uniforms
-    if (shellMatRef.current) {
-      shellMatRef.current.uniforms.uTime.value = t;
-      shellMatRef.current.uniforms.uEnergy.value = totalEnergy;
-      (shellMatRef.current.uniforms.uWarmTint.value as THREE.Color).copy(
-        smoothedWarm.current
+    if (rigRef.current) {
+      rigRef.current.position.set(
+        pose.x + smoothedPointer.current.x * 0.24,
+        pose.y + smoothedPointer.current.y * 0.18,
+        pose.z
       );
-      (shellMatRef.current.uniforms.uCoolTint.value as THREE.Color).copy(
-        smoothedCool.current
+      rigRef.current.scale.setScalar(pose.scale);
+      rigRef.current.rotation.y = smoothedPointer.current.x * 0.16;
+      rigRef.current.rotation.x = smoothedPointer.current.y * 0.12;
+    }
+
+    if (coreMatRef.current) {
+      coreMatRef.current.uniforms.uTime.value = t;
+      coreMatRef.current.uniforms.uGlobalOpacity.value = smoothedOpacity.current;
+      (coreMatRef.current.uniforms.uPrimaryTeal.value as THREE.Color).copy(
+        smoothedTeal.current
+      );
+      (coreMatRef.current.uniforms.uAccentAmber.value as THREE.Color).copy(
+        smoothedAmber.current
       );
     }
-    if (innerShellMatRef.current) {
-      innerShellMatRef.current.uniforms.uTime.value = t * 1.15;
-      innerShellMatRef.current.uniforms.uEnergy.value = totalEnergy;
+
+    if (auraCyanMatRef.current) {
+      auraCyanMatRef.current.uniforms.uOpacity.value = 0.16 * smoothedOpacity.current;
+      (auraCyanMatRef.current.uniforms.uColor.value as THREE.Color).copy(
+        smoothedTeal.current
+      );
+    }
+    if (auraAmberMatRef.current) {
+      auraAmberMatRef.current.uniforms.uOpacity.value = 0.12 * smoothedOpacity.current;
+      (auraAmberMatRef.current.uniforms.uColor.value as THREE.Color).copy(
+        smoothedAmber.current
+      );
     }
 
-    if (coreGroupRef.current) {
-      coreGroupRef.current.rotation.y =
-        t * 0.14 + smoothedPointer.current.x * 0.25;
-      coreGroupRef.current.rotation.x = smoothedPointer.current.y * 0.18;
+    if (ringsGroupRef.current) {
+      ringsGroupRef.current.rotation.y = t * 0.08;
     }
-
-    if (internalGroupRef.current) {
-      internalGroupRef.current.rotation.y = -t * (0.28 + totalEnergy * 0.55);
-      internalGroupRef.current.rotation.x = t * (0.19 + totalEnergy * 0.35);
-    }
-
-    // 4. Update orbital light trails & internal filaments
-    const speedMul = 1.0 + totalEnergy * 1.85;
-    const modalDim = (1.0 - sceneSignals.modalOpen * 0.42) * (isMobile ? 0.72 : 1.0);
-
-    if (trailsGroupRef.current) {
-      trailsGroupRef.current.scale.setScalar(pose.spread);
-      trailsGroupRef.current.rotation.y =
-        t * 0.08 + smoothedPointer.current.x * 0.18;
-      trailsGroupRef.current.rotation.x =
-        smoothedPointer.current.y * 0.14 + scroll * 0.45;
-    }
-
-    trailMatRefs.current.forEach((mat, idx) => {
+    ringMatRefs.current.forEach((mat, idx) => {
       if (!mat) return;
-      const cfg = orbitalTrails[idx];
-      if (!cfg) return;
-      mat.uniforms.uTime.value = t * speedMul;
-      mat.uniforms.uEnergy.value = totalEnergy;
-      mat.uniforms.uOpacity.value = (0.95 + totalEnergy * 0.25) * modalDim;
-      if (cfg.warm) {
-        (mat.uniforms.uColorA.value as THREE.Color).copy(smoothedWarm.current);
-      } else {
-        (mat.uniforms.uColorA.value as THREE.Color).copy(smoothedCool.current);
+      mat.uniforms.uTime.value = t;
+      mat.uniforms.uOpacity.value = 0.78 * smoothedOpacity.current;
+      if (idx === 0) {
+        (mat.uniforms.uColor.value as THREE.Color).copy(smoothedTeal.current);
+      } else if (idx === 1) {
+        (mat.uniforms.uColor.value as THREE.Color).copy(smoothedAmber.current);
       }
     });
 
-    filamentMatRefs.current.forEach((mat) => {
-      if (!mat) return;
-      mat.uniforms.uTime.value = t * speedMul;
-      mat.uniforms.uEnergy.value = totalEnergy;
-      mat.uniforms.uOpacity.value = 0.88 * modalDim;
-    });
-
-    // 5. Act 3 Project-Specific Secondary 3D Morphs
-    const p1Weight = bandWeight(scroll, 0.38, 0.085);
-    const p2Weight = bandWeight(scroll, 0.50, 0.085);
-    const p3Weight = bandWeight(scroll, 0.62, 0.085);
-
-    if (scannerGroupRef.current) {
-      scannerGroupRef.current.visible = p1Weight > 0.01;
-      scannerGroupRef.current.scale.setScalar(0.85 + p1Weight * 0.15);
-      scannerGroupRef.current.rotation.z = t * 0.45;
-      scannerGroupRef.current.rotation.x = 0.72 + t * 0.22;
-      scannerMatRefs.current.forEach((m) => {
-        if (m) m.opacity = p1Weight * 0.48 * modalDim;
-      });
+    if (particleMatRef.current) {
+      particleMatRef.current.uniforms.uTime.value = t;
+      particleMatRef.current.uniforms.uGlobalOpacity.value = smoothedOpacity.current;
     }
 
-    if (dockerGroupRef.current) {
-      dockerGroupRef.current.visible = p2Weight > 0.01;
-      dockerGroupRef.current.rotation.y = t * 0.32;
-      dockerGroupRef.current.rotation.z = Math.sin(t * 0.3) * 0.14;
-      dockerGroupRef.current.scale.setScalar(0.8 + p2Weight * 0.2);
-      dockerMatRefs.current.forEach((m) => {
-        if (m) m.opacity = p2Weight * 0.55 * modalDim;
+    // Act 2 Project Morphs
+    const p1Weight = bandWeight(scroll, 0.23, 0.08);
+    const p2Weight = bandWeight(scroll, 0.37, 0.08);
+    const p3Weight = bandWeight(scroll, 0.53, 0.09);
+
+    if (scannerRingRef.current && scannerMatRef.current) {
+      scannerRingRef.current.visible = p1Weight > 0.01;
+      scannerRingRef.current.rotation.z = t * 0.28;
+      scannerMatRef.current.uniforms.uTime.value = t;
+      scannerMatRef.current.uniforms.uOpacity.value = p1Weight * 0.85 * smoothedOpacity.current;
+    }
+
+    if (studioHalosRef.current) {
+      studioHalosRef.current.visible = p2Weight > 0.01;
+      studioHalosRef.current.rotation.z = -t * 0.18;
+      studioMatRefs.current.forEach((mat) => {
+        if (!mat) return;
+        mat.uniforms.uTime.value = t;
+        mat.uniforms.uOpacity.value = p2Weight * 0.78 * smoothedOpacity.current;
       });
     }
 
     if (shieldMeshRef.current && shieldMatRef.current) {
       shieldMeshRef.current.visible = p3Weight > 0.01;
-      shieldMeshRef.current.rotation.y = -t * 0.22;
-      shieldMeshRef.current.rotation.x = t * 0.12;
       shieldMatRef.current.uniforms.uTime.value = t;
-      shieldMatRef.current.uniforms.uVisibility.value = p3Weight * modalDim;
-    }
-
-    // 6. Stardust
-    if (stardustMatRef.current) {
-      stardustMatRef.current.uniforms.uTime.value = t;
-      stardustMatRef.current.uniforms.uEnergy.value = totalEnergy;
+      shieldMatRef.current.uniforms.uOpacity.value = p3Weight * smoothedOpacity.current;
     }
   });
 
   return (
-    <>
-      {/* Depth Stardust Field */}
-      <points geometry={stardustGeo}>
+    <group ref={rigRef} position={[2.15, -0.15, 0]}>
+      {/* Restrained Volumetric Depth Auras */}
+      <mesh position={[0.2, -0.1, -1.5]}>
+        <planeGeometry args={[5.4, 5.4]} />
         <shaderMaterial
-          ref={stardustMatRef}
-          vertexShader={STARDUST_VERTEX}
-          fragmentShader={STARDUST_FRAGMENT}
-          uniforms={stardustUniforms}
+          ref={auraCyanMatRef}
+          vertexShader={AURA_VERTEX}
+          fragmentShader={AURA_FRAGMENT}
+          uniforms={auraCyanUniforms}
+          transparent
+          depthWrite={false}
+          blending={THREE.AdditiveBlending}
+        />
+      </mesh>
+      <mesh position={[-0.35, 0.3, -1.2]}>
+        <planeGeometry args={[3.8, 3.8]} />
+        <shaderMaterial
+          ref={auraAmberMatRef}
+          vertexShader={AURA_VERTEX}
+          fragmentShader={AURA_FRAGMENT}
+          uniforms={auraAmberUniforms}
+          transparent
+          depthWrite={false}
+          blending={THREE.AdditiveBlending}
+        />
+      </mesh>
+
+      {/* Smooth Organic Liquid Neural Core Sphere */}
+      <mesh>
+        <sphereGeometry args={[1.48, sphereSegments, sphereSegments]} />
+        <shaderMaterial
+          ref={coreMatRef}
+          vertexShader={LIQUID_CORE_VERTEX}
+          fragmentShader={LIQUID_CORE_FRAGMENT}
+          uniforms={coreUniforms}
+          transparent
+          depthWrite={false}
+        />
+      </mesh>
+
+      {/* 3 Razor-Thin Luminous Orbital Rings */}
+      <group ref={ringsGroupRef}>
+        {ringSpecs.map((spec, idx) => (
+          <mesh key={`orbit-ring-${idx}`} rotation={spec.rot}>
+            <ringGeometry args={[spec.inner, spec.outer, 180, 1]} />
+            <shaderMaterial
+              ref={(el) => {
+                ringMatRefs.current[idx] = el;
+              }}
+              vertexShader={ORBIT_RING_VERTEX}
+              fragmentShader={ORBIT_RING_FRAGMENT}
+              uniforms={{
+                uTime: { value: 0 },
+                uSpeed: { value: spec.speed },
+                uPhase: { value: spec.phase },
+                uInnerR: { value: spec.inner },
+                uOuterR: { value: spec.outer },
+                uOpacity: { value: 0.78 },
+                uColor: { value: new THREE.Color(spec.color) },
+                uDashed: { value: 0 },
+              }}
+              transparent
+              depthWrite={false}
+              side={THREE.DoubleSide}
+              blending={THREE.AdditiveBlending}
+            />
+          </mesh>
+        ))}
+      </group>
+
+      {/* Sparse Orbital Micro-Particles */}
+      <points geometry={particlesGeo}>
+        <shaderMaterial
+          ref={particleMatRef}
+          vertexShader={PARTICLE_VERTEX}
+          fragmentShader={PARTICLE_FRAGMENT}
+          uniforms={particleUniforms}
           transparent
           depthWrite={false}
           blending={THREE.AdditiveBlending}
         />
       </points>
 
-      {/* Main Choreographed 3D Sculpture Rig */}
-      <group ref={rigRef} position={[1.95, 0.06, 0]}>
-        {/* Volumetric Additive Outer Aura Sprites */}
-        <mesh position={[-0.75, 0.65, -1.6]}>
-          <planeGeometry args={[7.2, 7.2]} />
-          <shaderMaterial
-            vertexShader={AURA_VERTEX}
-            fragmentShader={AURA_FRAGMENT}
-            uniforms={auraWarmUniforms}
-            transparent
-            depthWrite={false}
-            blending={THREE.AdditiveBlending}
-          />
-        </mesh>
-        <mesh position={[0.85, -0.55, -1.7]}>
-          <planeGeometry args={[7.4, 7.4]} />
-          <shaderMaterial
-            vertexShader={AURA_VERTEX}
-            fragmentShader={AURA_FRAGMENT}
-            uniforms={auraCoolUniforms}
-            transparent
-            depthWrite={false}
-            blending={THREE.AdditiveBlending}
-          />
-        </mesh>
-        <mesh position={[-0.25, 0.35, -0.8]}>
-          <planeGeometry args={[4.4, 4.4]} />
-          <shaderMaterial
-            vertexShader={AURA_VERTEX}
-            fragmentShader={AURA_FRAGMENT}
-            uniforms={auraCoreUniforms}
-            transparent
-            depthWrite={false}
-            blending={THREE.AdditiveBlending}
-          />
-        </mesh>
+      {/* Project 01 Morph: Warm Amber Precision Scanner Ring */}
+      <mesh
+        ref={scannerRingRef}
+        visible={false}
+        rotation={[1.28, -0.24, 0]}
+      >
+        <ringGeometry args={[1.72, 1.76, 160, 1]} />
+        <shaderMaterial
+          ref={scannerMatRef}
+          vertexShader={ORBIT_RING_VERTEX}
+          fragmentShader={ORBIT_RING_FRAGMENT}
+          uniforms={scannerUniforms}
+          transparent
+          depthWrite={false}
+          side={THREE.DoubleSide}
+          blending={THREE.AdditiveBlending}
+        />
+      </mesh>
 
-        {/* Core Sphere + Inner Plasma + Internal Light Filaments */}
-        <group ref={coreGroupRef}>
-          {/* Inner incandescent diffuse mist (soft center glow, zero hard inner ring) */}
-          <mesh>
-            <sphereGeometry args={[1.56, sphereSegments, sphereSegments]} />
+      {/* Project 02 Morph: Cyan Architectural Double Halo */}
+      <group ref={studioHalosRef} visible={false} rotation={[1.38, 0.3, 0]}>
+        {[
+          { inner: 1.68, outer: 1.706, speed: 0.12, phase: 0.1 },
+          { inner: 1.94, outer: 1.964, speed: -0.1, phase: 0.6 },
+        ].map((halo, idx) => (
+          <mesh key={`studio-halo-${idx}`}>
+            <ringGeometry args={[halo.inner, halo.outer, 160, 1]} />
             <shaderMaterial
-              ref={innerShellMatRef}
-              vertexShader={CORE_SHELL_VERTEX}
-              fragmentShader={INNER_MIST_FRAGMENT}
-              uniforms={innerShellUniforms}
+              ref={(el) => {
+                studioMatRefs.current[idx] = el;
+              }}
+              vertexShader={ORBIT_RING_VERTEX}
+              fragmentShader={ORBIT_RING_FRAGMENT}
+              uniforms={{
+                uTime: { value: 0 },
+                uSpeed: { value: halo.speed },
+                uPhase: { value: halo.phase },
+                uInnerR: { value: halo.inner },
+                uOuterR: { value: halo.outer },
+                uOpacity: { value: 0 },
+                uColor: { value: new THREE.Color("#38bdf8") },
+                uDashed: { value: 0 },
+              }}
               transparent
               depthWrite={false}
+              side={THREE.DoubleSide}
               blending={THREE.AdditiveBlending}
             />
           </mesh>
-
-          {/* Outer luminous Fresnel shell */}
-          <mesh>
-            <sphereGeometry args={[1.74, sphereSegments, sphereSegments]} />
-            <shaderMaterial
-              ref={shellMatRef}
-              vertexShader={CORE_SHELL_VERTEX}
-              fragmentShader={CORE_SHELL_FRAGMENT}
-              uniforms={shellUniforms}
-              transparent
-              depthWrite={false}
-              side={THREE.FrontSide}
-            />
-          </mesh>
-
-          {/* Internal crisscrossed glowing filaments */}
-          <group ref={internalGroupRef}>
-            {internalFilaments.map((fil, idx) => (
-              <mesh key={`fil-${idx}`} geometry={fil.geometry}>
-                <shaderMaterial
-                  ref={(el) => {
-                    filamentMatRefs.current[idx] = el;
-                  }}
-                  vertexShader={TRAIL_VERTEX}
-                  fragmentShader={TRAIL_FRAGMENT}
-                  uniforms={{
-                    uTime: { value: 0 },
-                    uSpeed: { value: fil.speed },
-                    uPhase: { value: fil.phase },
-                    uEnergy: { value: 0 },
-                    uOpacity: { value: 0.9 },
-                    uColorA: {
-                      value: new THREE.Color(fil.warm ? "#ffcfab" : "#c7d6ff"),
-                    },
-                    uColorB: { value: new THREE.Color("#ffffff") },
-                  }}
-                  transparent
-                  depthWrite={false}
-                  blending={THREE.AdditiveBlending}
-                />
-              </mesh>
-            ))}
-          </group>
-        </group>
-
-        {/* 12 Sweeping 3D Orbital Light Trails */}
-        <group ref={trailsGroupRef}>
-          {orbitalTrails.map((trail, idx) => (
-            <mesh
-              key={`trail-${idx}`}
-              geometry={trail.geometry}
-              scale={trail.scaleFactor}
-            >
-              <shaderMaterial
-                ref={(el) => {
-                  trailMatRefs.current[idx] = el;
-                }}
-                vertexShader={TRAIL_VERTEX}
-                fragmentShader={TRAIL_FRAGMENT}
-                uniforms={{
-                  uTime: { value: 0 },
-                  uSpeed: { value: trail.speed },
-                  uPhase: { value: trail.phase },
-                  uEnergy: { value: 0 },
-                  uOpacity: { value: 1.0 },
-                  uColorA: {
-                    value: new THREE.Color(trail.warm ? "#f8b07e" : "#6f8cff"),
-                  },
-                  uColorB: {
-                    value: new THREE.Color(trail.warm ? "#ffd4b8" : "#bdd0ff"),
-                  },
-                }}
-                transparent
-                depthWrite={false}
-                blending={THREE.AdditiveBlending}
-              />
-            </mesh>
-          ))}
-        </group>
-
-        {/* Act 3.1 Morph: Warm Amber AI Vision Scanner Rings */}
-        <group ref={scannerGroupRef} visible={false}>
-          {[
-            [2.16, 0.014, 0.2, 0.0],
-            [2.42, 0.011, -0.75, 0.55],
-            [2.68, 0.01, 0.95, -0.4],
-          ].map(([rad, tube, rx, ry], idx) => (
-            <mesh key={`scan-${idx}`} rotation={[rx, ry, 0]}>
-              <torusGeometry args={[rad, tube, 12, 96]} />
-              <meshBasicMaterial
-                ref={(el) => {
-                  scannerMatRefs.current[idx] = el;
-                }}
-                color="#f8b07e"
-                transparent
-                opacity={0}
-                depthWrite={false}
-                blending={THREE.AdditiveBlending}
-              />
-            </mesh>
-          ))}
-        </group>
-
-        {/* Act 3.2 Morph: Structured Docker Container Nodes */}
-        <group ref={dockerGroupRef} visible={false}>
-          {dockerNodeOffsets.map((pos, idx) => (
-            <mesh
-              key={`docker-${idx}`}
-              position={pos}
-              rotation={[idx * 0.6, idx * 0.9, 0]}
-            >
-              <octahedronGeometry args={[0.24, 0]} />
-              <meshBasicMaterial
-                ref={(el) => {
-                  dockerMatRefs.current[idx] = el;
-                }}
-                color="#7dd3fc"
-                wireframe
-                transparent
-                opacity={0}
-                depthWrite={false}
-                blending={THREE.AdditiveBlending}
-              />
-            </mesh>
-          ))}
-        </group>
-
-        {/* Act 3.3 Morph: Browser-Local ONNX Geodesic Privacy Shield */}
-        <mesh ref={shieldMeshRef} visible={false}>
-          <icosahedronGeometry args={[2.16, 2]} />
-          <shaderMaterial
-            ref={shieldMatRef}
-            vertexShader={CORE_SHELL_VERTEX}
-            fragmentShader={SHIELD_FRAGMENT}
-            uniforms={shieldUniforms}
-            wireframe
-            transparent
-            depthWrite={false}
-            blending={THREE.AdditiveBlending}
-          />
-        </mesh>
+        ))}
       </group>
-    </>
+
+      {/* Project 03 Morph: Smooth Violet-Cyan Protective Fresnel Shell (NO wireframe) */}
+      <mesh ref={shieldMeshRef} visible={false}>
+        <sphereGeometry args={[1.78, sphereSegments, sphereSegments]} />
+        <shaderMaterial
+          ref={shieldMatRef}
+          vertexShader={LIQUID_CORE_VERTEX}
+          fragmentShader={PROTECTIVE_SHELL_FRAGMENT}
+          uniforms={shieldUniforms}
+          transparent
+          depthWrite={false}
+          blending={THREE.AdditiveBlending}
+        />
+      </mesh>
+    </group>
   );
 }
 
@@ -934,16 +728,16 @@ export function SpatialCoreScene() {
         <Canvas
           dpr={[1, 1.5]}
           frameloop={isHidden ? "never" : "always"}
-          camera={{ position: [0, 0, 7.5], fov: 42 }}
+          camera={{ position: [0, 0, 7.6], fov: 40 }}
           gl={{
             antialias: true,
             alpha: true,
             powerPreference: "high-performance",
             toneMapping: THREE.ACESFilmicToneMapping,
-            toneMappingExposure: 1.15,
+            toneMappingExposure: 1.12,
           }}
         >
-          <SpatialCoreRig isMobile={isMobile} />
+          <LiquidNeuralCoreRig isMobile={isMobile} />
         </Canvas>
       </div>
     </WebGLErrorBoundary>

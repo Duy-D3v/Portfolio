@@ -11,7 +11,6 @@ import {
   Phone,
 } from "lucide-react";
 import type { PortfolioDictionary } from "@/data/portfolio";
-import { audioEngine } from "@/lib/audio";
 import { GitHubIcon } from "@/components/icons/GitHubIcon";
 
 interface ContactFinaleActProps {
@@ -22,7 +21,6 @@ export function ContactFinaleAct({ section }: ContactFinaleActProps) {
   const [copiedField, setCopiedField] = useState<"email" | "phone" | null>(null);
 
   const handleCopy = async (field: "email" | "phone", value: string) => {
-    audioEngine.playClick();
     try {
       await navigator.clipboard.writeText(value);
       setCopiedField(field);
@@ -51,21 +49,21 @@ export function ContactFinaleAct({ section }: ContactFinaleActProps) {
   return (
     <footer
       id="contact"
-      className="relative mx-auto flex min-h-[78svh] w-full max-w-6xl flex-col justify-between px-4 pt-20 pb-12 sm:px-6 sm:pt-28 sm:pb-16"
+      className="relative mx-auto flex w-full max-w-6xl flex-col justify-between px-4 pt-16 pb-12 sm:px-6 sm:pt-24 sm:pb-16"
     >
-      <div className="twilight-glass mx-auto w-full max-w-3xl p-7 text-center sm:p-10">
-        <p className="font-mono-tech text-[11px] font-medium uppercase tracking-[0.2em] text-[#f8b07e]">
+      <div className="obsidian-glass mx-auto w-full max-w-3xl p-7 text-center sm:p-10">
+        <p className="font-mono-tech text-[11px] font-medium uppercase tracking-[0.2em] text-[#2dd4bf]">
           {section.eyebrow}
         </p>
 
-        <h2 className="font-serif-editorial mt-3 text-3xl font-normal tracking-[-0.02em] text-[#f5f4f0] leading-[1.12] sm:text-5xl">
+        <h2 className="font-serif-editorial mt-3 text-3xl font-normal tracking-[-0.02em] text-[#f8fafc] leading-[1.12] sm:text-5xl">
           <span className="block">{section.headlineLine1}</span>
-          <span className="editorial-gradient-italic block">
+          <span className="signature-gradient-italic block">
             {section.headlineLine2Italic}
           </span>
         </h2>
 
-        <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-[#cbd5e1] sm:text-base">
+        <p className="mx-auto mt-4 max-w-xl text-[15px] leading-relaxed text-[#e2e8f0] sm:text-base">
           {section.subtitle}
         </p>
 
@@ -73,8 +71,7 @@ export function ContactFinaleAct({ section }: ContactFinaleActProps) {
           <a
             href={section.cvHref}
             download="DangHoangAnhDuy_CV.pdf"
-            onClick={() => audioEngine.playClick()}
-            className="ivory-cta inline-flex min-h-[48px] items-center gap-2 rounded-full px-7 text-sm font-semibold"
+            className="alabaster-cta inline-flex min-h-[48px] items-center gap-2 rounded-full px-7 text-sm font-semibold"
           >
             <Download className="h-4 w-4" aria-hidden="true" />
             <span>{section.cvLabel}</span>
@@ -89,26 +86,25 @@ export function ContactFinaleAct({ section }: ContactFinaleActProps) {
           <button
             type="button"
             onClick={() => handleCopy("email", section.email)}
-            onMouseEnter={() => audioEngine.playHover()}
-            className="twilight-pill flex min-h-[60px] cursor-pointer items-center justify-between gap-3 rounded-2xl px-4 py-3 transition-colors hover:border-white/25 hover:bg-white/[0.08]"
+            className="obsidian-pill flex min-h-[60px] cursor-pointer items-center justify-between gap-3 rounded-2xl px-4 py-3 transition-colors hover:border-[#2dd4bf]/40 hover:bg-white/[0.06]"
           >
             <div className="flex min-w-0 items-center gap-3">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/[0.06] text-[#f8b07e]">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/[0.06] text-[#2dd4bf]">
                 <Mail className="h-4 w-4" aria-hidden="true" />
               </span>
               <div className="min-w-0">
                 <span className="block text-[11px] text-[#94a3b8]">
                   {section.emailLabel}
                 </span>
-                <span className="font-mono-tech block truncate text-xs font-medium text-[#f5f4f0]">
+                <span className="font-mono-tech block truncate text-xs font-medium text-[#f8fafc]">
                   {section.email}
                 </span>
               </div>
             </div>
-            <span className="flex shrink-0 items-center gap-1 rounded-full border border-white/10 bg-white/[0.05] px-2.5 py-1 text-[11px] text-[#cbd5e1]">
+            <span className="flex shrink-0 items-center gap-1 rounded-full border border-white/12 bg-white/[0.05] px-2.5 py-1 text-[11px] text-[#e2e8f0]">
               {copiedField === "email" ? (
                 <>
-                  <Check className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
+                  <Check className="h-3.5 w-3.5 text-[#2dd4bf]" aria-hidden="true" />
                   <span>{section.copiedLabel}</span>
                 </>
               ) : (
@@ -123,26 +119,25 @@ export function ContactFinaleAct({ section }: ContactFinaleActProps) {
           <button
             type="button"
             onClick={() => handleCopy("phone", section.phone)}
-            onMouseEnter={() => audioEngine.playHover()}
-            className="twilight-pill flex min-h-[60px] cursor-pointer items-center justify-between gap-3 rounded-2xl px-4 py-3 transition-colors hover:border-white/25 hover:bg-white/[0.08]"
+            className="obsidian-pill flex min-h-[60px] cursor-pointer items-center justify-between gap-3 rounded-2xl px-4 py-3 transition-colors hover:border-[#2dd4bf]/40 hover:bg-white/[0.06]"
           >
             <div className="flex min-w-0 items-center gap-3">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/[0.06] text-[#9eb4ff]">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/[0.06] text-[#38bdf8]">
                 <Phone className="h-4 w-4" aria-hidden="true" />
               </span>
               <div className="min-w-0">
                 <span className="block text-[11px] text-[#94a3b8]">
                   {section.phoneLabel}
                 </span>
-                <span className="font-mono-tech tabular-nums block truncate text-xs font-medium text-[#f5f4f0]">
+                <span className="font-mono-tech tabular-nums block truncate text-xs font-medium text-[#f8fafc]">
                   {section.phone}
                 </span>
               </div>
             </div>
-            <span className="flex shrink-0 items-center gap-1 rounded-full border border-white/10 bg-white/[0.05] px-2.5 py-1 text-[11px] text-[#cbd5e1]">
+            <span className="flex shrink-0 items-center gap-1 rounded-full border border-white/12 bg-white/[0.05] px-2.5 py-1 text-[11px] text-[#e2e8f0]">
               {copiedField === "phone" ? (
                 <>
-                  <Check className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
+                  <Check className="h-3.5 w-3.5 text-[#2dd4bf]" aria-hidden="true" />
                   <span>{section.copiedLabel}</span>
                 </>
               ) : (
@@ -158,19 +153,17 @@ export function ContactFinaleAct({ section }: ContactFinaleActProps) {
             href={section.githubUrl}
             target="_blank"
             rel="noopener noreferrer"
-            onClick={() => audioEngine.playClick()}
-            onMouseEnter={() => audioEngine.playHover()}
-            className="twilight-pill flex min-h-[60px] items-center justify-between gap-3 rounded-2xl px-4 py-3 transition-colors hover:border-white/25 hover:bg-white/[0.08]"
+            className="obsidian-pill flex min-h-[60px] items-center justify-between gap-3 rounded-2xl px-4 py-3 transition-colors hover:border-[#2dd4bf]/40 hover:bg-white/[0.06]"
           >
             <div className="flex min-w-0 items-center gap-3">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/[0.06] text-[#f5f4f0]">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/[0.06] text-[#f8fafc]">
                 <GitHubIcon className="h-4 w-4" />
               </span>
               <div className="min-w-0">
                 <span className="block text-[11px] text-[#94a3b8]">
                   {section.githubLabel}
                 </span>
-                <span className="font-mono-tech block truncate text-xs font-medium text-[#f5f4f0]">
+                <span className="font-mono-tech block truncate text-xs font-medium text-[#f8fafc]">
                   {section.githubHandle}
                 </span>
               </div>
@@ -178,15 +171,15 @@ export function ContactFinaleAct({ section }: ContactFinaleActProps) {
             <ArrowUpRight className="h-4 w-4 shrink-0 text-[#94a3b8]" aria-hidden="true" />
           </a>
 
-          <div className="twilight-pill flex min-h-[60px] items-center gap-3 rounded-2xl px-4 py-3">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/[0.06] text-[#f8b07e]">
+          <div className="obsidian-pill flex min-h-[60px] items-center gap-3 rounded-2xl px-4 py-3">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/[0.06] text-[#fbbf24]">
               <MapPin className="h-4 w-4" aria-hidden="true" />
             </span>
             <div className="min-w-0">
               <span className="block text-[11px] text-[#94a3b8]">
                 {section.locationLabel}
               </span>
-              <span className="block truncate text-xs font-medium text-[#f5f4f0]">
+              <span className="block truncate text-xs font-medium text-[#f8fafc]">
                 {section.location}
               </span>
             </div>
@@ -194,10 +187,10 @@ export function ContactFinaleAct({ section }: ContactFinaleActProps) {
         </div>
       </div>
 
-      <div className="mt-10 flex flex-col items-center justify-between gap-2 border-t border-white/8 pt-5 text-xs text-[#94a3b8] sm:flex-row">
-        <span>{section.footerLine}</span>
-        <span className="font-mono-tech">https://portfolio.duydev.cloud</span>
-      </div>
+      {/* Single ultra-clean minimal footer line */}
+      <p className="mt-12 text-center text-xs text-[#94a3b8]">
+        {section.footerLine}
+      </p>
     </footer>
   );
 }
