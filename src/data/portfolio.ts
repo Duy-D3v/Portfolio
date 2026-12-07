@@ -42,7 +42,6 @@ export interface PortfolioDictionary {
     skills: string;
     credentials: string;
     contact: string;
-    downloadCv: string;
   };
   hero: {
     eyebrow: string;
@@ -51,7 +50,6 @@ export interface PortfolioDictionary {
     intro: string;
     primaryCta: string;
     secondaryCta: string;
-    credentialStrip: string;
   };
   projectsSection: {
     eyebrow: string;
@@ -100,9 +98,6 @@ export interface PortfolioDictionary {
     eyebrow: string;
     headlineLine1: string;
     headlineLine2Italic: string;
-    subtitle: string;
-    cvLabel: string;
-    cvHref: string;
     copyLabel: string;
     copiedLabel: string;
     emailLabel: string;
@@ -126,7 +121,6 @@ export const PORTFOLIO_DATA: Record<Locale, PortfolioDictionary> = {
       skills: "Kỹ năng",
       credentials: "Học vấn",
       contact: "Liên hệ",
-      downloadCv: "Tải CV",
     },
     hero: {
       eyebrow: "AI SYSTEMS & AGENT ENGINEER • UIT GPA 8.35/10",
@@ -136,8 +130,6 @@ export const PORTFOLIO_DATA: Record<Locale, PortfolioDictionary> = {
         "Mình là Đặng Hoàng Anh Duy — sinh viên năm hai ngành Công nghệ Thông tin tại UIT – ĐHQG-TP.HCM. Mình phát triển sản phẩm web AI thực tiễn, AI chạy cục bộ ưu tiên quyền riêng tư (ONNX), xác thực AI Vision và hệ thống điều phối Multi-Agent hướng tới các đội ngũ AI Healthcare & Applied AI.",
       primaryCta: "Khám phá dự án",
       secondaryCta: "Liên hệ trực tiếp",
-      credentialStrip:
-        "MoMo Tech Contest 2026 • AI Riser Vietnam • Google Gemini Certified",
     },
     projectsSection: {
       eyebrow: "FLAGSHIP PROJECTS • 01 — 03",
@@ -368,13 +360,9 @@ export const PORTFOLIO_DATA: Record<Locale, PortfolioDictionary> = {
       ],
     },
     contactFinale: {
-      eyebrow: "CONTACT & RESUME",
+      eyebrow: "CONTACT",
       headlineLine1: "Sẵn sàng đồng hành",
       headlineLine2Italic: "cùng đội ngũ AI.",
-      subtitle:
-        "Tìm kiếm cơ hội Thực tập sinh / Junior ở mảng AI Systems, Applied AI và AI Healthcare — nơi chất lượng kỹ thuật và quyền riêng tư dữ liệu được đặt lên hàng đầu.",
-      cvLabel: "Tải CV",
-      cvHref: "/DangHoangAnhDuy_CV.pdf",
       copyLabel: "Sao chép",
       copiedLabel: "Đã chép",
       emailLabel: "Email",
@@ -396,7 +384,6 @@ export const PORTFOLIO_DATA: Record<Locale, PortfolioDictionary> = {
       skills: "Skills",
       credentials: "Credentials",
       contact: "Contact",
-      downloadCv: "Download CV",
     },
     hero: {
       eyebrow: "AI SYSTEMS & AGENT ENGINEER • UIT GPA 8.35/10",
@@ -406,8 +393,6 @@ export const PORTFOLIO_DATA: Record<Locale, PortfolioDictionary> = {
         "I'm Đặng Hoàng Anh Duy — a second-year IT student at UIT – VNU-HCM building practical AI web products, privacy-first on-device AI (ONNX), AI Vision verification, and Multi-Agent workflows tailored for AI Healthcare & Applied AI teams.",
       primaryCta: "Explore Projects",
       secondaryCta: "Get in Touch",
-      credentialStrip:
-        "MoMo Tech Contest 2026 • AI Riser Vietnam • Google Gemini Certified",
     },
     projectsSection: {
       eyebrow: "FLAGSHIP PROJECTS • 01 — 03",
@@ -638,13 +623,9 @@ export const PORTFOLIO_DATA: Record<Locale, PortfolioDictionary> = {
       ],
     },
     contactFinale: {
-      eyebrow: "CONTACT & RESUME",
+      eyebrow: "CONTACT",
       headlineLine1: "Ready to build",
       headlineLine2Italic: "with your AI team.",
-      subtitle:
-        "Open to AI Systems, Applied AI, and AI Healthcare Engineering internships — focused on reliable execution and privacy-first design.",
-      cvLabel: "Download CV",
-      cvHref: "/DangHoangAnhDuy_CV.pdf",
       copyLabel: "Copy",
       copiedLabel: "Copied",
       emailLabel: "Email",

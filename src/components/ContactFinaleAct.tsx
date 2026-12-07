@@ -5,7 +5,6 @@ import {
   ArrowUpRight,
   Check,
   Copy,
-  Download,
   Mail,
   MapPin,
   Phone,
@@ -62,21 +61,6 @@ export function ContactFinaleAct({ section }: ContactFinaleActProps) {
             {section.headlineLine2Italic}
           </span>
         </h2>
-
-        <p className="mx-auto mt-4 max-w-xl text-[15px] leading-relaxed text-[#e2e8f0] sm:text-base">
-          {section.subtitle}
-        </p>
-
-        <div className="mt-7 flex justify-center">
-          <a
-            href={section.cvHref}
-            download="DangHoangAnhDuy_CV.pdf"
-            className="alabaster-cta inline-flex min-h-[48px] items-center gap-2 rounded-full px-7 text-sm font-semibold"
-          >
-            <Download className="h-4 w-4" aria-hidden="true" />
-            <span>{section.cvLabel}</span>
-          </a>
-        </div>
 
         {/* One-click copy & direct link pills */}
         <div

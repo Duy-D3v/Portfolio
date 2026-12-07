@@ -12,9 +12,9 @@ export function HeroAct({ hero, onNavigateHash }: HeroActProps) {
   return (
     <section
       id="top"
-      className="relative mx-auto flex min-h-[calc(100svh-5rem)] w-full max-w-6xl flex-col justify-between px-4 pt-10 pb-12 sm:px-6 sm:pt-14 sm:pb-16"
+      className="relative mx-auto flex min-h-[calc(100svh-5rem)] w-full max-w-6xl flex-col justify-center px-4 pt-8 pb-16 sm:px-6 sm:pt-10 sm:pb-20"
     >
-      <div className="my-auto max-w-xl lg:max-w-[560px]">
+      <div className="max-w-xl lg:max-w-[560px]">
         <div className="inline-flex items-center gap-2.5">
           <span
             aria-hidden="true"
@@ -61,17 +61,6 @@ export function HeroAct({ hero, onNavigateHash }: HeroActProps) {
             <span>{hero.secondaryCta}</span>
           </a>
         </div>
-      </div>
-
-      <div className="mt-10 flex flex-wrap items-center gap-3">
-        <div aria-hidden="true" className="flex items-center gap-1.5">
-          <span className="h-2 w-2 rounded-full bg-[#2dd4bf]" />
-          <span className="h-2 w-2 rounded-full bg-[#38bdf8]" />
-          <span className="h-2 w-2 rounded-full bg-[#fbbf24]" />
-        </div>
-        <p className="font-mono-tech text-xs tracking-wide text-[#94a3b8]">
-          {hero.credentialStrip}
-        </p>
       </div>
     </section>
   );

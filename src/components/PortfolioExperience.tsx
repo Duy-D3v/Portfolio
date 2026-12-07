@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import Lenis from "lenis";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { type Locale, PORTFOLIO_DATA } from "@/data/portfolio";
+import { PORTFOLIO_DATA } from "@/data/portfolio";
 import {
   setMobileSignal,
   setModalOpenSignal,
@@ -28,21 +28,16 @@ const SpatialCoreScene = dynamic(
 );
 
 export function PortfolioExperience() {
-  const [locale, setLocale] = useState<Locale>("vi");
   const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
   const lenisRef = useRef<Lenis | null>(null);
 
-  const dictionary = PORTFOLIO_DATA[locale];
+  const dictionary = PORTFOLIO_DATA.vi;
 
   const activeProject = useMemo(
     () =>
       dictionary.projects.find((item) => item.id === activeProjectId) ?? null,
     [dictionary.projects, activeProjectId]
   );
-
-  useEffect(() => {
-    document.documentElement.lang = locale;
-  }, [locale]);
 
   useEffect(() => {
     setModalOpenSignal(Boolean(activeProjectId));
@@ -135,8 +130,6 @@ export function PortfolioExperience() {
       <div className="relative z-10 flex min-h-screen flex-col">
         <FloatingNav
           content={dictionary.nav}
-          locale={locale}
-          onLocaleChange={setLocale}
           onNavigateHash={handleNavigateHash}
         />
 
