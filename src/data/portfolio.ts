@@ -2,6 +2,7 @@ export type Locale = "vi" | "en";
 
 export interface ProjectItem {
   id: string;
+  index: string;
   title: string;
   subtitle: string;
   context: string;
@@ -12,15 +13,15 @@ export interface ProjectItem {
   summary: string;
   highlights: string[];
   architectureNote: string;
-  accentTone: "cobalt" | "cyan" | "indigo";
+  morphLabel: string;
 }
 
 export interface SkillGroup {
   id: string;
+  accentIndex: 1 | 2 | 3 | 4;
   title: string;
   description: string;
   items: string[];
-  spanClass: string;
 }
 
 export interface CompetitionItem {
@@ -35,13 +36,13 @@ export interface CertificationItem {
   date: string;
 }
 
-export interface AssistantPromptChip {
+export interface ConciergeChip {
   id: string;
   label: string;
   query: string;
 }
 
-export interface AssistantInsight {
+export interface ConciergeAnswer {
   id: string;
   badge: string;
   title: string;
@@ -52,7 +53,7 @@ export interface AssistantInsight {
   actionTarget?: string;
 }
 
-export interface PortfolioContent {
+export interface PortfolioDictionary {
   nav: {
     domain: string;
     projects: string;
@@ -63,45 +64,54 @@ export interface PortfolioContent {
     soundOn: string;
     soundOff: string;
   };
+  holdIndicator: {
+    idle: string;
+    active: string;
+  };
   hero: {
-    greetingPrefix: string;
-    name: string;
-    roleBadge: string;
-    positioning: string;
+    eyebrow: string;
+    headlineLine1: string;
+    headlineLine2Italic: string;
+    intro: string;
     primaryCta: string;
     secondaryCta: string;
-    githubCta: string;
-    metaFacts: { label: string; value: string }[];
+    credentialStrip: string;
   };
-  assistant: {
+  concierge: {
+    eyebrow: string;
     title: string;
     subtitle: string;
-    statusIdle: string;
-    statusThinking: string;
     statusReady: string;
-    inputPlaceholder: string;
-    sendLabel: string;
-    chips: AssistantPromptChip[];
-    defaultInsight: AssistantInsight;
+    statusPulsing: string;
+    placeholder: string;
+    submitLabel: string;
+    chips: ConciergeChip[];
+    defaultAnswer: ConciergeAnswer;
   };
   projectsSection: {
-    title: string;
+    eyebrow: string;
+    titleLine1: string;
+    titleLine2Italic: string;
     subtitle: string;
     inspectLabel: string;
     liveLabel: string;
     githubLabel: string;
-    drawerArchitectureTitle: string;
-    drawerCapabilitiesTitle: string;
-    drawerCloseLabel: string;
+    modalArchitectureTitle: string;
+    modalCapabilitiesTitle: string;
+    modalCloseLabel: string;
   };
   projects: ProjectItem[];
   skillsSection: {
-    title: string;
+    eyebrow: string;
+    titleLine1: string;
+    titleLine2Italic: string;
     subtitle: string;
     groups: SkillGroup[];
   };
   credentialsSection: {
-    title: string;
+    eyebrow: string;
+    titleLine1: string;
+    titleLine2Italic: string;
     subtitle: string;
     educationTitle: string;
     education: {
@@ -121,9 +131,13 @@ export interface PortfolioContent {
     certificationsTitle: string;
     certifications: CertificationItem[];
   };
-  contactSection: {
-    title: string;
+  contactFinale: {
+    eyebrow: string;
+    headlineLine1: string;
+    headlineLine2Italic: string;
     subtitle: string;
+    cvLabel: string;
+    cvHref: string;
     copyLabel: string;
     copiedLabel: string;
     emailLabel: string;
@@ -135,15 +149,11 @@ export interface PortfolioContent {
     githubHandle: string;
     locationLabel: string;
     location: string;
-    cvLabel: string;
-    cvHref: string;
-  };
-  footer: {
-    tagline: string;
+    footerLine: string;
   };
 }
 
-export const PORTFOLIO_DATA: Record<Locale, PortfolioContent> = {
+export const PORTFOLIO_DATA: Record<Locale, PortfolioDictionary> = {
   vi: {
     nav: {
       domain: "portfolio.duydev.cloud",
@@ -155,103 +165,108 @@ export const PORTFOLIO_DATA: Record<Locale, PortfolioContent> = {
       soundOn: "Tắt âm thanh",
       soundOff: "Bật âm thanh",
     },
-    hero: {
-      greetingPrefix: "Xin chào, mình là",
-      name: "Đặng Hoàng Anh Duy",
-      roleBadge: "AI Systems & Agent Engineer • UIT IT Student (GPA 8.35/10)",
-      positioning:
-        "Sinh viên năm hai ngành Công nghệ Thông tin tại UIT – ĐHQG-TP.HCM. Mình xây dựng các sản phẩm web AI thực chiến, AI chạy cục bộ ưu tiên quyền riêng tư (ONNX), xác thực bằng AI Vision và quy trình điều phối Multi-Agent — hướng tới các đội ngũ AI Healthcare & Applied AI.",
-      primaryCta: "Khám phá 3 dự án tiêu biểu",
-      secondaryCta: "Tải CV (PDF)",
-      githubCta: "GitHub @Duy-D3v",
-      metaFacts: [
-        { label: "Đơn vị", value: "UIT – ĐHQG-TP.HCM" },
-        { label: "GPA tích lũy", value: "8.35 / 10.0" },
-        { label: "Khu vực", value: "Quận 12, TP.HCM" },
-      ],
+    holdIndicator: {
+      idle: "NHẤN GIỮ BẤT KỲ ĐÂU ĐỂ CỘNG HƯỞNG",
+      active: "ĐANG CỘNG HƯỞNG NĂNG LƯỢNG...",
     },
-    assistant: {
-      title: "Ask Duy's AI Assistant",
-      subtitle: "Tra cứu nhanh hồ sơ kỹ thuật & dự án theo ngữ cảnh",
-      statusIdle: "Sẵn sàng",
-      statusThinking: "Đang tổng hợp...",
-      statusReady: "Đã phân tích",
-      inputPlaceholder: "Nhập từ khóa: ONNX, AI Vision, Docker, GPA...",
-      sendLabel: "Gửi câu hỏi",
+    hero: {
+      eyebrow: "AI SYSTEMS & AGENT ENGINEER • UIT GPA 8.35/10",
+      headlineLine1: "Xây dựng AI thực chiến.",
+      headlineLine2Italic: "Tinh gọn & có chiều sâu.",
+      intro:
+        "Mình là Đặng Hoàng Anh Duy — sinh viên năm hai ngành Công nghệ Thông tin tại UIT – ĐHQG-TP.HCM. Mình phát triển sản phẩm web AI thực tiễn, AI chạy cục bộ ưu tiên quyền riêng tư (ONNX), xác thực AI Vision và hệ thống điều phối Multi-Agent hướng tới các đội ngũ AI Healthcare & Applied AI.",
+      primaryCta: "Khám phá dự án",
+      secondaryCta: "Hỏi Trợ lý AI",
+      credentialStrip:
+        "MoMo Tech Contest 2026 • AI Riser Vietnam • Google Gemini Certified",
+    },
+    concierge: {
+      eyebrow: "AI PORTFOLIO CONCIERGE",
+      title: "Ask Duy's AI Concierge",
+      subtitle:
+        "Chọn gợi ý hoặc nhập từ khóa — khối cầu WebGL phía sau sẽ cộng hưởng và trả về tóm tắt kỹ thuật đã kiểm chứng.",
+      statusReady: "Sẵn sàng",
+      statusPulsing: "Đang cộng hưởng...",
+      placeholder: "Nhập từ khóa: ONNX, AI Vision, Docker, GPA...",
+      submitLabel: "Truy vấn hồ sơ",
       chips: [
         {
           id: "projects",
-          label: "Tóm tắt 3 dự án AI nổi bật",
-          query: "Tóm tắt 3 dự án AI nổi bật",
+          label: "Tóm tắt 3 dự án AI",
+          query: "Tóm tắt 3 dự án AI",
         },
         {
           id: "agent-onnx",
-          label: "Kinh nghiệm AI Agent & ONNX cục bộ",
-          query: "Kinh nghiệm AI Agent & ONNX cục bộ",
+          label: "Kinh nghiệm AI Agent & ONNX",
+          query: "Kinh nghiệm AI Agent & ONNX",
         },
         {
           id: "credentials",
-          label: "Học vấn, giải thưởng & chứng chỉ",
-          query: "Học vấn, giải thưởng & chứng chỉ",
+          label: "Học vấn & Chứng chỉ",
+          query: "Học vấn & Chứng chỉ",
         },
         {
           id: "contact",
-          label: "Thông tin liên hệ & ứng tuyển",
-          query: "Thông tin liên hệ & ứng tuyển",
+          label: "Thông tin liên hệ",
+          query: "Thông tin liên hệ",
         },
       ],
-      defaultInsight: {
+      defaultAnswer: {
         id: "overview",
-        badge: "Hồ sơ cốt lõi",
-        title: "AI Systems & Applied Privacy Engineering",
+        badge: "TỔNG QUAN HỒ SƠ",
+        title: "AI Systems, Privacy ONNX & Applied Multi-Agent",
         summary:
-          "Chọn một gợi ý bên trên hoặc nhập từ khóa để xem phân tích nhanh về dự án AI Vision, bảo mật ONNX trên trình duyệt và hạ tầng tự vận hành.",
+          "Từ xác thực biên lai chuyển khoản bằng AI Vision đến mô hình ONNX chạy cục bộ trên trình duyệt, mọi sản phẩm đều ưu tiên độ tin cậy và bảo mật dữ liệu.",
         bullets: [
-          "Merchant AI Copilot: Xác thực biên lai chuyển khoản bằng AI Vision & tạo đơn đa phương thức.",
-          "DanDan AI: Chạy mô hình ONNX trực tiếp trên trình duyệt để lọc tin nhắn lừa đảo và ẩn danh PII.",
-          "DuyDev Studio: 65+ công cụ xử lý tài liệu tự host trên Ubuntu Server + Docker + Tailscale VPN.",
+          "Merchant AI Copilot: Trích xuất & đối soát biên lai AI Vision, tạo đơn đa phương thức.",
+          "DuyDev Studio: 65+ công cụ xử lý tệp tin tự host trên Ubuntu Server + Docker + Tailscale VPN.",
+          "DanDan: Mô hình ONNX trình duyệt lọc lừa đảo & ẩn danh PII trước khi gọi Gemini API.",
         ],
-        actionLabel: "Xem các dự án",
+        actionLabel: "Đi tới 3 dự án",
         actionType: "scroll",
         actionTarget: "projects",
       },
     },
     projectsSection: {
-      title: "Dự án AI & Hệ thống tiêu biểu",
+      eyebrow: "FLAGSHIP SCROLLYTELLING • 01 — 03",
+      titleLine1: "Ba sản phẩm AI & hệ thống",
+      titleLine2Italic: "đã triển khai thực tế.",
       subtitle:
-        "Các sản phẩm được thiết kế từ bài toán thực tế, ưu tiên độ tin cậy xác thực, bảo vệ dữ liệu người dùng và khả năng triển khai hoàn chỉnh.",
+        "Cuộn qua từng chương để quan sát khối cầu 3D chuyển trạng thái theo kiến trúc của từng sản phẩm.",
       inspectLabel: "Chi tiết kiến trúc",
       liveLabel: "Trải nghiệm Live",
       githubLabel: "GitHub",
-      drawerArchitectureTitle: "Kiến trúc & Điểm nhấn kỹ thuật",
-      drawerCapabilitiesTitle: "Chức năng đã kiểm chứng",
-      drawerCloseLabel: "Đóng ngăn chi tiết",
+      modalArchitectureTitle: "Kiến trúc & Điểm nhấn kỹ thuật",
+      modalCapabilitiesTitle: "Tính năng cốt lõi đã kiểm chứng",
+      modalCloseLabel: "Đóng cửa sổ chi tiết",
     },
     projects: [
       {
         id: "merchant-ai-copilot",
-        title: "Merchant AI Copilot",
-        subtitle: "Trợ lý bán hàng đa phương thức",
+        index: "01",
+        title: "Merchant AI Copilot – Trợ lý bán hàng",
+        subtitle: "AI Vision Verification & Multimodal Commerce",
         context: "MoMo Tech Contest 2026",
         period: "11/2026",
         stack: ["Next.js", "TypeScript", "Supabase", "AI Vision"],
         liveUrl: "https://merchant-ai-copilot.vercel.app",
         githubUrl: "https://github.com/Duy-D3v",
         summary:
-          "Trợ lý vận hành cho tiểu thương tích hợp AI Vision kiểm tra biên lai chuyển khoản ngân hàng trước khi xác nhận đơn và khởi tạo đơn hàng đa phương thức từ văn bản tự nhiên, giọng nói và ảnh viết tay.",
+          "Trợ lý bán hàng cho phép tiểu thương xác thực biên lai chuyển khoản ngân hàng bằng AI Vision trước khi chốt đơn, kết hợp tạo đơn hàng đa phương thức từ văn bản tự nhiên, giọng nói và ảnh viết tay.",
         highlights: [
-          "Xác thực biên lai chuyển khoản bằng AI Vision: trích xuất số tiền, mã giao dịch, mốc thời gian và phát hiện dấu hiệu chỉnh sửa/làm giả trước khi chốt đơn.",
-          "Tạo đơn hàng đa phương thức từ câu lệnh ngôn ngữ tự nhiên, giọng nói và ảnh ghi chú viết tay.",
-          "Đồng bộ trạng thái đơn và lịch sử đối soát tức thì trên Supabase cùng giao diện TypeScript tối ưu thao tác nhanh.",
+          "Trích xuất và đối soát tự động từ ảnh biên lai: số tiền, mã giao dịch, mốc thời gian và các chỉ dấu nghi ngờ chỉnh sửa/làm giả trước khi xác nhận.",
+          "Tạo đơn hàng đa phương thức linh hoạt từ văn bản tự nhiên, giọng nói và ảnh ghi chú viết tay.",
+          "Lưu trữ lịch sử đối soát và trạng thái đơn theo thời gian thực trên Supabase với TypeScript.",
         ],
         architectureNote:
-          "Pipeline tách lớp giữa bước phân tích thị giác biên lai và bước đối chiếu chỉ số gian lận, giảm rủi ro xác nhận nhầm trong giờ cao điểm.",
-        accentTone: "cobalt",
+          "Pipeline tách riêng bước trích xuất thị giác biên lai và lớp kiểm tra bất thường siêu dữ liệu, giúp giảm sai sót trong giờ cao điểm bán hàng.",
+        morphLabel: "Vòng quét AI Vision hổ phách",
       },
       {
         id: "duydev-studio",
-        title: "DuyDev Studio",
-        subtitle: "Bộ công cụ xử lý tài liệu & tệp tin",
+        index: "02",
+        title: "DuyDev Studio – Bộ công cụ xử lý tài liệu & tệp tin",
+        subtitle: "65+ Multi-Format Utilities • Self-Hosted Ubuntu",
         context: "Dự án cá nhân",
         period: "09/2026 – 12/2026",
         stack: [
@@ -265,20 +280,21 @@ export const PORTFOLIO_DATA: Record<Locale, PortfolioContent> = {
         liveUrl: "https://studio.duydev.cloud",
         githubUrl: "https://github.com/Duy-D3v",
         summary:
-          "Nền tảng hợp nhất hơn 65 quy trình chuyển đổi định dạng tệp, gộp/nén/mã hóa PDF, tạo và quét mã QR cùng bộ tiện ích media đa nền tảng; đóng gói container và tự vận hành trên máy chủ Ubuntu cá nhân.",
+          "Bộ công cụ web hợp nhất hơn 65 quy trình chuyển đổi tệp đa định dạng, gộp/nén/mã hóa PDF, tạo và quét mã QR cùng các tiện ích media đa nền tảng; đóng gói container và tự vận hành trên máy chủ Ubuntu cá nhân.",
         highlights: [
-          "Hơn 65 tác vụ xử lý đa định dạng: chuyển đổi tài liệu, gộp, nén và đặt mật khẩu mã hóa PDF an toàn.",
-          "Tích hợp trình tạo & quét mã QR cùng các workflow xử lý media đa nền tảng qua hàng đợi Redis.",
-          "Container hóa bằng Docker trên Ubuntu Linux và kết nối bảo mật qua Tailscale VPN tại studio.duydev.cloud.",
+          "Hơn 65 tác vụ chuyển đổi tệp đa định dạng cùng bộ công cụ gộp, nén và đặt mật khẩu mã hóa PDF.",
+          "Tích hợp trình tạo & quét mã QR và các workflow xử lý media đa nền tảng điều phối qua hàng đợi Redis.",
+          "Container hóa hoàn chỉnh bằng Docker trên Ubuntu Linux và truy cập an toàn qua mạng riêng Tailscale VPN.",
         ],
         architectureNote:
-          "Fastify điều phối API tốc độ cao kết hợp worker Python và hàng đợi Redis, tách biệt môi trường thực thi qua Docker container.",
-        accentTone: "cyan",
+          "API Gateway Fastify phản hồi nhanh kết hợp worker Python bất đồng bộ qua Redis, tách ly môi trường xử lý tệp bằng Docker container.",
+        morphLabel: "Cụm container Docker cấu trúc",
       },
       {
         id: "dandan-ai",
-        title: "DanDan",
-        subtitle: "Trợ lý AI cá nhân ưu tiên quyền riêng tư",
+        index: "03",
+        title: "DanDan – Trợ lý AI cá nhân",
+        subtitle: "Browser-Local ONNX Privacy & Sync",
         context: "Nhóm 3 thành viên",
         period: "11/2026 – 12/2026",
         stack: [
@@ -291,50 +307,53 @@ export const PORTFOLIO_DATA: Record<Locale, PortfolioContent> = {
         liveUrl: "https://dandanait.vercel.app",
         githubUrl: "https://github.com/Duy-D3v",
         summary:
-          "Trợ lý AI cá nhân kết hợp mô hình ONNX chạy trực tiếp trên trình duyệt để cảnh báo lừa đảo và ẩn danh dữ liệu định danh (PII) trước khi gửi lên API đám mây, kèm OCR hóa đơn chi tiêu và đồng bộ hai chiều Google Calendar & Gmail.",
+          "Trợ lý AI cá nhân chạy mô hình ONNX cục bộ trực tiếp trên trình duyệt để cảnh báo tin nhắn lừa đảo và ẩn danh thông tin định danh (PII) trước khi gọi API đám mây, kèm OCR hóa đơn chi tiêu và đồng bộ hai chiều Google Calendar & Gmail.",
         highlights: [
-          "Mô hình ONNX Runtime Web chạy cục bộ ngay trên trình duyệt để phát hiện tin nhắn lừa đảo và che mờ/ẩn danh PII trước khi gọi Gemini API.",
+          "Suy luận ONNX Runtime Web ngay trên trình duyệt để phát hiện tin nhắn lừa đảo và ẩn danh PII trước khi dữ liệu chạm tới Gemini API.",
           "Ghi nhận chi tiêu tự động qua OCR hóa đơn và lưu trữ có cấu trúc trên Supabase.",
-          "Xác thực Google OAuth và đồng bộ hai chiều lịch trình Google Calendar & hộp thư Gmail.",
+          "Đăng nhập Google OAuth và đồng bộ hai chiều lịch trình Google Calendar cùng hộp thư Gmail.",
         ],
         architectureNote:
-          "Thiết kế Privacy-by-Default rất phù hợp với các bài toán AI Healthcare & dữ liệu nhạy cảm: dữ liệu nhạy cảm được lọc cục bộ trước khi rời thiết bị.",
-        accentTone: "indigo",
+          "Lớp lọc dữ liệu nhạy cảm chạy ngay tại biên (client-side ONNX) — mô hình kiến trúc trực tiếp giải quyết bài toán quyền riêng tư cho AI Healthcare & Personal AI.",
+        morphLabel: "Lớp lá chắn bảo mật ONNX cục bộ",
       },
     ],
     skillsSection: {
-      title: "Năng lực kỹ thuật & Hạ tầng",
+      eyebrow: "ENGINEERING CONSTELLATION",
+      titleLine1: "Năng lực kỹ thuật",
+      titleLine2Italic: "& hệ sinh thái vận hành.",
       subtitle:
-        "Tập trung vào kiến trúc AI Agent, xử lý ngôn ngữ cốt lõi và vận hành dịch vụ thực tế từ local container đến cloud.",
+        "Di chuột qua từng trụ cột để cảm nhận sắc độ ánh sáng 3D biến đổi tương ứng với từng miền công nghệ.",
       groups: [
         {
           id: "agent-engineering",
+          accentIndex: 1,
           title: "AI Agent Engineering",
           description:
-            "Thiết kế ngữ cảnh, chuẩn hóa công cụ và điều phối nhiều agent phối hợp hoàn thành tác vụ phức tạp.",
+            "Thiết kế ngữ cảnh, chuẩn hóa công cụ và điều phối nhiều agent hoàn thành chuỗi tác vụ phức tạp.",
           items: [
             "Prompt & Context Engineering",
             "MCP",
-            "Agent Skills Rules",
-            "Multi-Agent Orchestration",
+            "Viết Agent Skills Rules",
+            "Điều phối Multi-Agent",
             "Antigravity",
             "Codex",
           ],
-          spanClass: "lg:col-span-7",
         },
         {
           id: "core-languages",
-          title: "Core Languages",
+          accentIndex: 2,
+          title: "Ngôn ngữ nền tảng",
           description:
-            "Nền tảng lập trình hệ thống, cấu trúc dữ liệu, truy vấn quan hệ và phát triển web.",
-          items: ["Python", "C++", "SQL", "HTML", "JavaScript"],
-          spanClass: "lg:col-span-5",
+            "Nền tảng lập trình hướng đối tượng, cấu trúc dữ liệu, truy vấn cơ sở dữ liệu và web.",
+          items: ["Python", "C++", "HTML", "SQL", "JavaScript cơ bản"],
         },
         {
           id: "deployment-infra",
-          title: "Deployment & Infrastructure",
+          accentIndex: 3,
+          title: "Triển khai & Hạ tầng",
           description:
-            "Triển khai full-stack từ serverless trên Vercel đến máy chủ Ubuntu tự host qua Docker & VPN.",
+            "Đưa sản phẩm từ môi trường phát triển lên cloud Vercel và máy chủ Ubuntu tự quản lý.",
           items: [
             "Next.js",
             "Supabase",
@@ -343,13 +362,13 @@ export const PORTFOLIO_DATA: Record<Locale, PortfolioContent> = {
             "Tailscale VPN",
             "Vercel",
           ],
-          spanClass: "lg:col-span-5",
         },
         {
           id: "tools-language",
-          title: "Tools & Language",
+          accentIndex: 4,
+          title: "Công cụ & Ngoại ngữ",
           description:
-            "Công cụ quản lý mã nguồn, thiết kế giao diện, kiểm thử API và ngoại ngữ chuyên ngành.",
+            "Quy trình kiểm soát phiên bản, thiết kế giao diện, kiểm thử API và đọc hiểu tài liệu kỹ thuật.",
           items: [
             "Git / GitHub",
             "VS Code",
@@ -358,15 +377,16 @@ export const PORTFOLIO_DATA: Record<Locale, PortfolioContent> = {
             "Excel",
             "Tiếng Anh (đọc hiểu tài liệu kỹ thuật)",
           ],
-          spanClass: "lg:col-span-7",
         },
       ],
     },
     credentialsSection: {
-      title: "Học vấn, Cuộc thi & Chứng chỉ",
+      eyebrow: "ACADEMIC & VERIFIED CREDENTIALS",
+      titleLine1: "Nền tảng học thuật,",
+      titleLine2Italic: "cuộc thi & chứng chỉ.",
       subtitle:
-        "Nền tảng khoa học máy tính vững chắc tại UIT cùng quá trình kiểm chứng qua hackathon và chứng chỉ chuyên môn.",
-      educationTitle: "Học vấn đại học",
+        "Tích lũy tư duy hệ thống tại UIT song song với trải nghiệm thi đấu công nghệ và tự học chứng chỉ thực tế.",
+      educationTitle: "Học vấn",
       education: {
         university:
           "Trường Đại học Công nghệ Thông tin – ĐHQG-TP.HCM (UIT)",
@@ -375,18 +395,18 @@ export const PORTFOLIO_DATA: Record<Locale, PortfolioContent> = {
         period: "2025 – Hiện tại",
         gpaLabel: "GPA tích lũy",
         gpaValue: "8.35/10.0",
-        highlightLabel: "Điểm nổi bật",
+        highlightLabel: "Tiêu biểu",
         highlightValue: "Lập trình hướng đối tượng (9.5/10)",
-        foundationsLabel: "Môn nền tảng",
+        foundationsLabel: "Kiến thức nền tảng",
         foundations: [
-          "DSA",
+          "Cấu trúc dữ liệu & Giải thuật",
           "OOP",
-          "Databases",
-          "Computer Networks",
-          "Computer Architecture",
+          "Cơ sở dữ liệu",
+          "Mạng máy tính",
+          "Tổ chức & Cấu trúc máy tính",
         ],
       },
-      competitionsTitle: "Cuộc thi & Sự kiện",
+      competitionsTitle: "Hoạt động & Cuộc thi",
       competitions: [
         {
           name: "MoMo Tech Contest 2026",
@@ -414,7 +434,7 @@ export const PORTFOLIO_DATA: Record<Locale, PortfolioContent> = {
           focus: "Cloud & Gemini Ecosystem",
         },
       ],
-      certificationsTitle: "Chứng chỉ chuyên môn",
+      certificationsTitle: "Chứng chỉ",
       certifications: [
         {
           title: "Generative AI & Responsible AI",
@@ -438,10 +458,14 @@ export const PORTFOLIO_DATA: Record<Locale, PortfolioContent> = {
         },
       ],
     },
-    contactSection: {
-      title: "Kết nối & Hợp tác",
+    contactFinale: {
+      eyebrow: "CONTACT & RESUME",
+      headlineLine1: "Sẵn sàng đồng hành",
+      headlineLine2Italic: "cùng đội ngũ AI.",
       subtitle:
-        "Sẵn sàng trao đổi về vị trí Thực tập sinh / Junior AI Systems, Applied AI hoặc AI Healthcare Engineering.",
+        "Tìm kiếm cơ hội Thực tập sinh / Junior ở mảng AI Systems, Applied AI và AI Healthcare — nơi chất lượng kỹ thuật và quyền riêng tư dữ liệu được đặt lên hàng đầu.",
+      cvLabel: "Tải CV (PDF)",
+      cvHref: "/DangHoangAnhDuy_CV.pdf",
       copyLabel: "Sao chép",
       copiedLabel: "Đã chép",
       emailLabel: "Email",
@@ -451,13 +475,9 @@ export const PORTFOLIO_DATA: Record<Locale, PortfolioContent> = {
       githubLabel: "GitHub",
       githubUrl: "https://github.com/Duy-D3v",
       githubHandle: "github.com/Duy-D3v",
-      locationLabel: "Địa điểm",
+      locationLabel: "Khu vực",
       location: "Quận 12, TP.HCM",
-      cvLabel: "Tải CV (PDF)",
-      cvHref: "/DangHoangAnhDuy_CV.pdf",
-    },
-    footer: {
-      tagline: "Đặng Hoàng Anh Duy • Spatial Liquid Glass Portfolio",
+      footerLine: "Đặng Hoàng Anh Duy • portfolio.duydev.cloud",
     },
   },
   en: {
@@ -468,106 +488,111 @@ export const PORTFOLIO_DATA: Record<Locale, PortfolioContent> = {
       credentials: "Credentials",
       contact: "Contact",
       downloadCv: "Download CV (PDF)",
-      soundOn: "Mute micro-audio",
-      soundOff: "Enable micro-audio",
+      soundOn: "Mute sound",
+      soundOff: "Enable sound",
+    },
+    holdIndicator: {
+      idle: "HOLD ANYWHERE TO PULSE",
+      active: "RESONATING CORE...",
     },
     hero: {
-      greetingPrefix: "Hello, I'm",
-      name: "Đặng Hoàng Anh Duy",
-      roleBadge: "AI Systems & Agent Engineer • UIT IT Student (GPA 8.35/10)",
-      positioning:
-        "Second-year IT student at UIT – VNU-HCM building practical AI web products, privacy-first on-device AI (ONNX), AI Vision verification, and multi-agent workflows — tailored for AI Healthcare & Applied AI teams.",
-      primaryCta: "Explore Flagship Projects",
-      secondaryCta: "Download CV (PDF)",
-      githubCta: "GitHub @Duy-D3v",
-      metaFacts: [
-        { label: "University", value: "UIT – VNU-HCM" },
-        { label: "Cumulative GPA", value: "8.35 / 10.0" },
-        { label: "Location", value: "District 12, HCMC" },
-      ],
+      eyebrow: "AI SYSTEMS & AGENT ENGINEER • UIT GPA 8.35/10",
+      headlineLine1: "Applied AI systems.",
+      headlineLine2Italic: "Built with depth.",
+      intro:
+        "I'm Đặng Hoàng Anh Duy — a second-year IT student at UIT – VNU-HCM building practical AI web products, privacy-first on-device AI (ONNX), AI Vision verification, and Multi-Agent workflows tailored for AI Healthcare & Applied AI teams.",
+      primaryCta: "Explore Projects",
+      secondaryCta: "Ask AI Concierge",
+      credentialStrip:
+        "MoMo Tech Contest 2026 • AI Riser Vietnam • Google Gemini Certified",
     },
-    assistant: {
-      title: "Ask Duy's AI Assistant",
-      subtitle: "Instant context retrieval across projects, ONNX & credentials",
-      statusIdle: "Ready",
-      statusThinking: "Synthesizing...",
-      statusReady: "Verified",
-      inputPlaceholder: "Ask keyword: ONNX, AI Vision, Docker, GPA...",
-      sendLabel: "Run query",
+    concierge: {
+      eyebrow: "AI PORTFOLIO CONCIERGE",
+      title: "Ask Duy's AI Concierge",
+      subtitle:
+        "Click a chip or enter a keyword — the live 3D WebGL core pulses and surfaces verified profile notes.",
+      statusReady: "Ready",
+      statusPulsing: "Resonating...",
+      placeholder: "Type keyword: ONNX, AI Vision, Docker, GPA...",
+      submitLabel: "Query portfolio",
       chips: [
         {
           id: "projects",
-          label: "Summarize top 3 AI projects",
-          query: "Summarize top 3 AI projects",
+          label: "Summarize 3 AI projects",
+          query: "Summarize 3 AI projects",
         },
         {
           id: "agent-onnx",
-          label: "AI Agent & on-device ONNX experience",
-          query: "AI Agent & on-device ONNX experience",
+          label: "AI Agent & ONNX experience",
+          query: "AI Agent & ONNX experience",
         },
         {
           id: "credentials",
-          label: "Education, competitions & certifications",
-          query: "Education, competitions & certifications",
+          label: "Education & Certifications",
+          query: "Education & Certifications",
         },
         {
           id: "contact",
-          label: "Contact & hiring info",
-          query: "Contact & hiring info",
+          label: "Contact information",
+          query: "Contact information",
         },
       ],
-      defaultInsight: {
+      defaultAnswer: {
         id: "overview",
-        badge: "Core Snapshot",
-        title: "AI Systems & Applied Privacy Engineering",
+        badge: "PROFILE SNAPSHOT",
+        title: "AI Systems, Local ONNX & Applied Multi-Agent",
         summary:
-          "Pick a prompt chip above or type a keyword to inspect AI Vision verification, browser-local ONNX privacy filters, and self-hosted infrastructure.",
+          "From AI Vision bank-transfer verification to browser-local ONNX privacy filters, every build prioritizes correctness and user data safety.",
         bullets: [
-          "Merchant AI Copilot: AI Vision bank-transfer receipt verification & multimodal order creation.",
-          "DanDan: Browser-local ONNX models flagging scam messages and anonymizing PII before cloud calls.",
-          "DuyDev Studio: 65+ document & media workflows self-hosted on Ubuntu via Docker & Tailscale VPN.",
+          "Merchant AI Copilot: AI Vision receipt verification & multimodal order creation.",
+          "DuyDev Studio: 65+ document & media workflows self-hosted on Ubuntu + Docker + Tailscale VPN.",
+          "DanDan: In-browser ONNX models flagging scams and anonymizing PII before Gemini API calls.",
         ],
-        actionLabel: "Jump to projects",
+        actionLabel: "View 3 projects",
         actionType: "scroll",
         actionTarget: "projects",
       },
     },
     projectsSection: {
-      title: "Flagship AI & Systems Projects",
+      eyebrow: "FLAGSHIP SCROLLYTELLING • 01 — 03",
+      titleLine1: "Three shipped AI &",
+      titleLine2Italic: "systems products.",
       subtitle:
-        "Production-minded products focused on multimodal verification, client-side PII protection, and reliable self-hosted infrastructure.",
+        "Scroll through each chapter to watch the 3D WebGL sculpture morph alongside the product's architecture.",
       inspectLabel: "Architecture Details",
       liveLabel: "Live Demo",
       githubLabel: "GitHub",
-      drawerArchitectureTitle: "Architecture & Engineering Notes",
-      drawerCapabilitiesTitle: "Verified Capabilities",
-      drawerCloseLabel: "Close details drawer",
+      modalArchitectureTitle: "Architecture & Engineering Notes",
+      modalCapabilitiesTitle: "Verified Core Capabilities",
+      modalCloseLabel: "Close details modal",
     },
     projects: [
       {
         id: "merchant-ai-copilot",
+        index: "01",
         title: "Merchant AI Copilot",
-        subtitle: "Multimodal Sales Copilot",
+        subtitle: "AI Vision Verification & Multimodal Sales Assistant",
         context: "MoMo Tech Contest 2026",
         period: "11/2026",
         stack: ["Next.js", "TypeScript", "Supabase", "AI Vision"],
         liveUrl: "https://merchant-ai-copilot.vercel.app",
         githubUrl: "https://github.com/Duy-D3v",
         summary:
-          "AI-powered merchant assistant performing AI Vision bank-transfer receipt verification before confirmation alongside multimodal order creation from natural text, voice, and handwritten photos.",
+          "AI-powered merchant assistant performing AI Vision bank-transfer receipt extraction and cross-checking (amount, transaction ID, timestamp, tampering cues) before confirmation alongside multimodal order intake.",
         highlights: [
-          "AI Vision bank-transfer receipt verification: extracts amount, transaction ID, timestamp, and forgery/tampering indicators prior to confirmation.",
-          "Multimodal order creation supporting natural language text, voice input, and handwritten order photos.",
-          "Real-time reconciliation state backed by Supabase and type-safe TypeScript workflows.",
+          "AI Vision bank-transfer receipt verification extracting amount, transaction ID, timestamp, and forgery/tampering indicators prior to order confirmation.",
+          "Multimodal order creation from natural language text, voice input, and handwritten order photos.",
+          "Real-time reconciliation persisted via Supabase with type-safe Next.js & TypeScript workflows.",
         ],
         architectureNote:
-          "Separates OCR field extraction from tampering heuristics so merchants catch edited screenshots before fulfilling orders.",
-        accentTone: "cobalt",
+          "Decouples visual OCR extraction from receipt anomaly heuristics so merchants detect edited transfer proofs during peak hours.",
+        morphLabel: "Amber AI Vision scanner rings",
       },
       {
         id: "duydev-studio",
+        index: "02",
         title: "DuyDev Studio",
-        subtitle: "Document & File Processing Suite",
+        subtitle: "65+ Multi-Format Document & Media Utilities",
         context: "Personal Project",
         period: "09/2026 – 12/2026",
         stack: [
@@ -581,18 +606,19 @@ export const PORTFOLIO_DATA: Record<Locale, PortfolioContent> = {
         liveUrl: "https://studio.duydev.cloud",
         githubUrl: "https://github.com/Duy-D3v",
         summary:
-          "65+ multi-format file conversion, PDF merge/compress/encrypt, QR generator/scanner, and multi-platform media utility workflows; containerized and self-hosted on a personal Ubuntu server via Docker & Tailscale VPN.",
+          "65+ multi-format file conversions, PDF merge/compress/encrypt, QR generator/scanner, and multi-platform media tools; containerized and self-hosted on a personal Ubuntu server via Docker & Tailscale VPN.",
         highlights: [
           "65+ multi-format file conversions plus PDF merge, compression, and password encryption.",
-          "Built-in QR generator/scanner and multi-platform media processing queues powered by Redis.",
-          "Containerized with Docker on Ubuntu Linux and securely routed via Tailscale VPN at studio.duydev.cloud.",
+          "Built-in QR generator/scanner and multi-platform media utility pipelines backed by Redis queues.",
+          "Containerized with Docker on Ubuntu Linux and securely exposed via Tailscale VPN.",
         ],
         architectureNote:
-          "High-throughput Fastify API gateway dispatching isolated Python worker jobs over Redis queues inside Docker containers.",
-        accentTone: "cyan",
+          "Fastify API gateway dispatching isolated Python processing workers over Redis queues inside Docker containers.",
+        morphLabel: "Structured Docker container nodes",
       },
       {
         id: "dandan-ai",
+        index: "03",
         title: "DanDan",
         subtitle: "Privacy-First Personal AI Assistant",
         context: "3-Member Team",
@@ -607,27 +633,30 @@ export const PORTFOLIO_DATA: Record<Locale, PortfolioContent> = {
         liveUrl: "https://dandanait.vercel.app",
         githubUrl: "https://github.com/Duy-D3v",
         summary:
-          "On-device ONNX models running directly in the browser to flag scam messages and anonymize PII before calling cloud APIs, paired with OCR expense receipt logging and two-way Google Calendar & Gmail sync.",
+          "Local client-side ONNX models running directly in-browser to flag scam messages and anonymize PII before calling cloud APIs, paired with OCR expense logging and two-way Google Calendar & Gmail sync.",
         highlights: [
-          "Runs ONNX Runtime Web models locally in the browser to detect scam text and redact PII before invoking Gemini API.",
-          "Automated OCR expense receipt logging persisted to Supabase.",
-          "Authenticated via Google OAuth with two-way Google Calendar and Gmail synchronization.",
+          "Runs ONNX Runtime Web models directly in the browser to flag scam messages and redact PII before calling Gemini API.",
+          "Automated OCR expense receipt logging structured in Supabase.",
+          "Google OAuth login with two-way Google Calendar & Gmail synchronization.",
         ],
         architectureNote:
-          "Privacy-first local inference layer directly applicable to AI Healthcare and sensitive personal data pipelines.",
-        accentTone: "indigo",
+          "Client-side PII redaction at the edge directly translates to privacy-sensitive AI Healthcare and personal assistant workflows.",
+        morphLabel: "Sapphire local ONNX privacy shield",
       },
     ],
     skillsSection: {
-      title: "Skills & Engineering Matrix",
+      eyebrow: "ENGINEERING CONSTELLATION",
+      titleLine1: "Technical capabilities",
+      titleLine2Italic: "& deployment stack.",
       subtitle:
-        "Focused on AI Agent orchestration, core systems languages, and end-to-end deployment across Vercel and self-hosted Docker.",
+        "Hover or focus any pillar to shift the 3D scene's chromatic hue and boost orbital luminosity.",
       groups: [
         {
           id: "agent-engineering",
+          accentIndex: 1,
           title: "AI Agent Engineering",
           description:
-            "Context structuring, tool protocols, and coordinated multi-agent execution.",
+            "Context structuring, tool protocols, and multi-agent coordination across complex workflows.",
           items: [
             "Prompt & Context Engineering",
             "MCP",
@@ -636,21 +665,21 @@ export const PORTFOLIO_DATA: Record<Locale, PortfolioContent> = {
             "Antigravity",
             "Codex",
           ],
-          spanClass: "lg:col-span-7",
         },
         {
           id: "core-languages",
+          accentIndex: 2,
           title: "Core Languages",
           description:
-            "Systems programming, data structures, relational querying, and web development.",
-          items: ["Python", "C++", "SQL", "HTML", "JavaScript"],
-          spanClass: "lg:col-span-5",
+            "Object-oriented systems, data structures, relational databases, and web foundations.",
+          items: ["Python", "C++", "HTML", "SQL", "JavaScript fundamentals"],
         },
         {
           id: "deployment-infra",
+          accentIndex: 3,
           title: "Deployment & Infrastructure",
           description:
-            "Full-stack shipping from serverless Vercel builds to Dockerized Ubuntu servers over Tailscale VPN.",
+            "Shipping production apps across serverless Vercel builds and self-hosted Dockerized Ubuntu servers.",
           items: [
             "Next.js",
             "Supabase",
@@ -659,13 +688,13 @@ export const PORTFOLIO_DATA: Record<Locale, PortfolioContent> = {
             "Tailscale VPN",
             "Vercel",
           ],
-          spanClass: "lg:col-span-5",
         },
         {
           id: "tools-language",
+          accentIndex: 4,
           title: "Tools & Language",
           description:
-            "Source control, UI prototyping, API testing, and technical English fluency.",
+            "Version control, UI prototyping, API testing, and technical English reading comprehension.",
           items: [
             "Git / GitHub",
             "VS Code",
@@ -674,14 +703,15 @@ export const PORTFOLIO_DATA: Record<Locale, PortfolioContent> = {
             "Excel",
             "English (technical documentation reading)",
           ],
-          spanClass: "lg:col-span-7",
         },
       ],
     },
     credentialsSection: {
-      title: "Education, Competitions & Certifications",
+      eyebrow: "ACADEMIC & VERIFIED CREDENTIALS",
+      titleLine1: "University rigor,",
+      titleLine2Italic: "competitions & certifications.",
       subtitle:
-        "Strong CS fundamentals at UIT – VNU-HCM validated through competitions and applied certifications.",
+        "Computer science fundamentals at UIT – VNU-HCM reinforced by hackathons and hands-on certifications.",
       educationTitle: "Education",
       education: {
         university:
@@ -691,18 +721,18 @@ export const PORTFOLIO_DATA: Record<Locale, PortfolioContent> = {
         period: "2025 – Present",
         gpaLabel: "Cumulative GPA",
         gpaValue: "8.35/10.0",
-        highlightLabel: "Course Highlight",
+        highlightLabel: "Highlight",
         highlightValue: "Object-Oriented Programming (9.5/10)",
-        foundationsLabel: "CS Foundations",
+        foundationsLabel: "Core CS Foundations",
         foundations: [
-          "DSA",
+          "Data Structures & Algorithms",
           "OOP",
           "Databases",
           "Computer Networks",
-          "Computer Architecture",
+          "Computer Organization & Architecture",
         ],
       },
-      competitionsTitle: "Competitions & Events",
+      competitionsTitle: "Activities & Competitions",
       competitions: [
         {
           name: "MoMo Tech Contest 2026",
@@ -754,10 +784,14 @@ export const PORTFOLIO_DATA: Record<Locale, PortfolioContent> = {
         },
       ],
     },
-    contactSection: {
-      title: "Spatial Contact Dock",
+    contactFinale: {
+      eyebrow: "CONTACT & RESUME",
+      headlineLine1: "Ready to build",
+      headlineLine2Italic: "with your AI team.",
       subtitle:
-        "Open to AI Systems, Applied AI, or AI Healthcare Engineering internships and collaborative builds.",
+        "Open to AI Systems, Applied AI, and AI Healthcare Engineering internships — focused on reliable execution and privacy-first design.",
+      cvLabel: "Download CV (PDF)",
+      cvHref: "/DangHoangAnhDuy_CV.pdf",
       copyLabel: "Copy",
       copiedLabel: "Copied",
       emailLabel: "Email",
@@ -769,59 +803,55 @@ export const PORTFOLIO_DATA: Record<Locale, PortfolioContent> = {
       githubHandle: "github.com/Duy-D3v",
       locationLabel: "Location",
       location: "District 12, HCMC",
-      cvLabel: "Download CV (PDF)",
-      cvHref: "/DangHoangAnhDuy_CV.pdf",
-    },
-    footer: {
-      tagline: "Đặng Hoàng Anh Duy • Spatial Liquid Glass Portfolio",
+      footerLine: "Đặng Hoàng Anh Duy • portfolio.duydev.cloud",
     },
   },
 };
 
-export function resolveAssistantQuery(
+export function resolveConciergeQuery(
   rawQuery: string,
   locale: Locale,
   chipId?: string
-): AssistantInsight {
+): ConciergeAnswer {
   const q = rawQuery.trim().toLowerCase();
   const isVi = locale === "vi";
 
   if (!q && !chipId) {
-    return PORTFOLIO_DATA[locale].assistant.defaultInsight;
+    return PORTFOLIO_DATA[locale].concierge.defaultAnswer;
   }
 
   if (
     chipId === "projects" ||
-    /dự án|project|summary|tóm tắt|3 dự án|flagship|nổi bật/.test(q)
+    /dự án|project|tóm tắt|summarize|3 dự án|flagship/.test(q)
   ) {
     return isVi
       ? {
           id: "projects-summary",
-          badge: "3 Dự án AI & Hệ thống",
-          title: "Tổng hợp 3 sản phẩm thực chiến",
+          badge: "3 DỰ ÁN TIÊU BIỂU",
+          title: "Merchant AI Copilot, DuyDev Studio & DanDan",
           summary:
-            "Mỗi dự án giải quyết một bài toán rõ ràng: xác thực gian lận tài chính bằng AI Vision, xử lý tệp tin tự vận hành và bảo mật dữ liệu AI trên trình duyệt.",
+            "Bộ ba sản phẩm bao phủ từ AI Vision xác thực giao dịch, hạ tầng xử lý tệp Docker tự host đến suy luận ONNX cục bộ bảo vệ PII.",
           bullets: [
-            "Merchant AI Copilot (MoMo Tech Contest 2026): AI Vision kiểm tra biên lai chuyển khoản & lên đơn đa phương thức.",
-            "DuyDev Studio (09–12/2026): 65+ quy trình xử lý file/PDF/QR chạy Python + Fastify + Redis trên Docker Ubuntu.",
-            "DanDan AI (11–12/2026): ONNX Runtime Web lọc lừa đảo & ẩn danh PII cục bộ trước Gemini API + Calendar/Gmail sync.",
+            "01 / Merchant AI Copilot (MoMo Tech Contest 2026): Kiểm tra biên lai chuyển khoản bằng AI Vision & lên đơn đa phương thức.",
+            "02 / DuyDev Studio (09–12/2026): 65+ công cụ file/PDF/QR chạy Python, Fastify, Redis trên Ubuntu Docker & Tailscale VPN.",
+            "03 / DanDan (11–12/2026): ONNX Runtime Web lọc lừa đảo & ẩn danh PII trên trình duyệt trước Gemini API + Calendar/Gmail sync.",
           ],
-          actionLabel: "Đi tới mục Dự án",
+          actionLabel: "Xem Act 3: Dự án",
           actionType: "scroll",
           actionTarget: "projects",
         }
       : {
           id: "projects-summary",
-          badge: "Top 3 Projects",
-          title: "Summary of Flagship AI & Systems Builds",
+          badge: "3 FLAGSHIP BUILDS",
+          title: "Merchant AI Copilot, DuyDev Studio & DanDan",
           summary:
-            "Each project targets a concrete engineering need: AI Vision receipt fraud checks, self-hosted document pipelines, and browser-local PII redaction.",
+            "Spans AI Vision receipt verification, self-hosted Dockerized document tooling, and browser-local ONNX privacy filters.",
           bullets: [
-            "Merchant AI Copilot (MoMo Tech Contest 2026): AI Vision receipt verification & multimodal order intake.",
-            "DuyDev Studio (09–12/2026): 65+ file/PDF/QR workflows powered by Python, Fastify, Redis & Docker on Ubuntu.",
-            "DanDan (11–12/2026): Browser-local ONNX scam detection & PII anonymization before Gemini API + Calendar/Gmail sync.",
+            "01 / Merchant AI Copilot (MoMo Tech Contest 2026): AI Vision bank-transfer receipt checks & multimodal order creation.",
+            "02 / DuyDev Studio (09–12/2026): 65+ file/PDF/QR workflows on Python, Fastify, Redis & Ubuntu Docker via Tailscale VPN.",
+            "03 / DanDan (11–12/2026): In-browser ONNX scam detection & PII anonymization before Gemini API + Calendar/Gmail sync.",
           ],
-          actionLabel: "Explore Projects",
+          actionLabel: "Jump to Projects",
           actionType: "scroll",
           actionTarget: "projects",
         };
@@ -836,63 +866,63 @@ export function resolveAssistantQuery(
     return isVi
       ? {
           id: "agent-onnx",
-          badge: "AI Agent & Privacy ONNX",
-          title: "Kiến trúc Multi-Agent & Suy luận ONNX cục bộ",
+          badge: "AI AGENT & LOCAL ONNX",
+          title: "Điều phối Multi-Agent & Bảo mật ONNX trình duyệt",
           summary:
-            "Kinh nghiệm kết hợp Prompt & Context Engineering, MCP và Agent Skills Rules cùng mô hình ONNX chạy trực tiếp trên trình duyệt để bảo vệ dữ liệu nhạy cảm — phù hợp bối cảnh AI Healthcare & Applied AI.",
+            "Kết hợp Prompt & Context Engineering, MCP và viết Agent Skills Rules cùng mô hình ONNX chạy tại biên để bảo vệ dữ liệu nhạy cảm cho AI Healthcare & Applied AI.",
           bullets: [
-            "ONNX Runtime Web (DanDan): Suy luận cục bộ phát hiện lừa đảo và ẩn danh PII trước khi dữ liệu chạm tới Gemini API.",
+            "ONNX Runtime Web (DanDan): Phát hiện lừa đảo và ẩn danh PII ngay trên trình duyệt trước khi gửi prompt lên Gemini API.",
             "AI Agent Stack: Prompt & Context Engineering, MCP, Agent Skills Rules, Multi-Agent Orchestration với Antigravity & Codex.",
-            "AI Vision Pipeline (Merchant AI Copilot): Trích xuất trường dữ liệu biên lai và kiểm tra dấu hiệu chỉnh sửa.",
+            "AI Vision Verification (Merchant AI Copilot): Đối soát trường biên lai và chỉ dấu chỉnh sửa/làm giả.",
           ],
-          actionLabel: "Mở chi tiết DanDan AI",
+          actionLabel: "Mở chi tiết DanDan",
           actionType: "open-project",
           actionTarget: "dandan-ai",
         }
       : {
           id: "agent-onnx",
-          badge: "AI Agent & Local ONNX",
-          title: "Multi-Agent Workflows & Browser-Local ONNX",
+          badge: "AI AGENT & LOCAL ONNX",
+          title: "Multi-Agent Orchestration & In-Browser ONNX",
           summary:
-            "Hands-on experience pairing Prompt & Context Engineering, MCP, and Multi-Agent Orchestration with on-device ONNX inference to protect sensitive user data — aligned with AI Healthcare & Applied AI standards.",
+            "Pairs Prompt & Context Engineering, MCP, and Agent Skills Rules with browser-local ONNX inference for privacy-critical AI Healthcare & Applied AI workflows.",
           bullets: [
-            "ONNX Runtime Web (DanDan): Client-side scam flagging and PII anonymization before calling cloud Gemini APIs.",
+            "ONNX Runtime Web (DanDan): Client-side scam flagging and PII redaction before calling Gemini API.",
             "Agent Tooling: Prompt & Context Engineering, MCP, Agent Skills Rules, Multi-Agent Orchestration, Antigravity & Codex.",
-            "AI Vision Verification (Merchant AI Copilot): Extracts transfer metadata and tampering indicators prior to confirmation.",
+            "AI Vision Pipeline (Merchant AI Copilot): Receipt field extraction and tampering checks.",
           ],
-          actionLabel: "Inspect DanDan AI",
+          actionLabel: "Inspect DanDan",
           actionType: "open-project",
           actionTarget: "dandan-ai",
         };
   }
 
-  if (/momo|merchant|vision|receipt|biên lai|copilot/.test(q)) {
+  if (/momo|merchant|vision|biên lai|receipt|copilot/.test(q)) {
     return isVi
       ? {
           id: "merchant-detail",
-          badge: "MoMo Tech Contest 2026",
-          title: "Merchant AI Copilot – Xác thực bằng AI Vision",
+          badge: "MOMO TECH CONTEST 2026",
+          title: "Merchant AI Copilot – Trợ lý bán hàng",
           summary:
-            "Xây dựng trợ lý bán hàng bằng Next.js, TypeScript và Supabase với AI Vision đọc biên lai chuyển khoản và tạo đơn đa phương thức.",
+            "Xây dựng với Next.js, TypeScript, Supabase và AI Vision để xác thực biên lai chuyển khoản và tạo đơn đa phương thức.",
           bullets: [
-            "Trích xuất số tiền, mã giao dịch, thời gian và cảnh báo dấu hiệu chỉnh sửa biên lai trước khi xác nhận.",
-            "Nhận đầu vào từ văn bản tự nhiên, giọng nói và ảnh đơn viết tay.",
+            "Trích xuất số tiền, mã giao dịch, mốc thời gian và phát hiện dấu hiệu làm giả trước khi chốt đơn.",
+            "Hỗ trợ tạo đơn từ văn bản tự nhiên, giọng nói và ảnh viết tay.",
           ],
-          actionLabel: "Mở chi tiết Merchant AI Copilot",
+          actionLabel: "Mở chi tiết dự án 01",
           actionType: "open-project",
           actionTarget: "merchant-ai-copilot",
         }
       : {
           id: "merchant-detail",
-          badge: "MoMo Tech Contest 2026",
-          title: "Merchant AI Copilot – AI Vision Verification",
+          badge: "MOMO TECH CONTEST 2026",
+          title: "Merchant AI Copilot",
           summary:
-            "Built with Next.js, TypeScript, Supabase, and AI Vision to verify bank-transfer receipts and create orders from text, voice, or handwritten photos.",
+            "Built with Next.js, TypeScript, Supabase, and AI Vision for bank-transfer receipt verification and multimodal ordering.",
           bullets: [
-            "Extracts transfer amount, transaction ID, timestamp, and forgery/tampering cues before confirmation.",
-            "Streamlines order creation from unstructured merchant inputs.",
+            "Extracts amount, transaction ID, timestamp, and tampering indicators prior to confirmation.",
+            "Supports natural text, voice, and handwritten order images.",
           ],
-          actionLabel: "Inspect Merchant AI Copilot",
+          actionLabel: "Inspect Project 01",
           actionType: "open-project",
           actionTarget: "merchant-ai-copilot",
         };
@@ -902,29 +932,29 @@ export function resolveAssistantQuery(
     return isVi
       ? {
           id: "studio-detail",
-          badge: "Self-Hosted Infra",
-          title: "DuyDev Studio – Hạ tầng Docker & Ubuntu",
+          badge: "SELF-HOSTED UBUNTU & DOCKER",
+          title: "DuyDev Studio – Bộ công cụ tài liệu & tệp tin",
           summary:
-            "Hệ thống xử lý 65+ định dạng tệp, gộp/nén/mã hóa PDF và QR/media chạy trên máy chủ Ubuntu cá nhân qua Docker & Tailscale VPN.",
+            "65+ quy trình xử lý file, gộp/nén/mã hóa PDF, QR và media tự vận hành trên Ubuntu Server bằng Docker & Tailscale VPN.",
           bullets: [
-            "Backend kết hợp Python worker, Fastify API và Redis queue cho tác vụ xử lý tệp.",
-            "Triển khai thực tế tại studio.duydev.cloud với mạng riêng Tailscale VPN.",
+            "Stack: Python, Fastify, Redis, Docker, Ubuntu Linux, Tailscale VPN.",
+            "Triển khai thực tế tại studio.duydev.cloud.",
           ],
-          actionLabel: "Mở chi tiết DuyDev Studio",
+          actionLabel: "Mở chi tiết dự án 02",
           actionType: "open-project",
           actionTarget: "duydev-studio",
         }
       : {
           id: "studio-detail",
-          badge: "Self-Hosted Infra",
-          title: "DuyDev Studio – Docker & Ubuntu Pipeline",
+          badge: "SELF-HOSTED UBUNTU & DOCKER",
+          title: "DuyDev Studio",
           summary:
-            "65+ file conversion, PDF merge/compress/encrypt, and QR/media workflows containerized with Docker on Ubuntu and routed via Tailscale VPN.",
+            "65+ file conversions, PDF merge/compress/encrypt, QR & media tools self-hosted on Ubuntu via Docker & Tailscale VPN.",
           bullets: [
-            "Python processing workers coordinated by Fastify and Redis queues.",
-            "Live self-hosted deployment at studio.duydev.cloud.",
+            "Stack: Python, Fastify, Redis, Docker, Ubuntu Linux, Tailscale VPN.",
+            "Live at studio.duydev.cloud.",
           ],
-          actionLabel: "Inspect DuyDev Studio",
+          actionLabel: "Inspect Project 02",
           actionType: "open-project",
           actionTarget: "duydev-studio",
         };
@@ -932,34 +962,34 @@ export function resolveAssistantQuery(
 
   if (
     chipId === "credentials" ||
-    /học vấn|gpa|uit|giải thưởng|chứng chỉ|education|cert|coursera|udemy|gemini|oop|dsa/.test(
+    /học vấn|chứng chỉ|gpa|uit|oop|education|cert|coursera|udemy|gemini|buildathon|codetour|devfest/.test(
       q
     )
   ) {
     return isVi
       ? {
           id: "credentials-summary",
-          badge: "UIT • GPA 8.35/10",
-          title: "Học vấn, Cuộc thi & Chứng chỉ xác thực",
+          badge: "UIT • GPA 8.35/10.0",
+          title: "Học vấn, Cuộc thi & Chứng chỉ",
           summary:
-            "Sinh viên năm hai Khoa Khoa học và Kỹ thuật Thông tin – UIT (2025 – Hiện tại) với nền tảng CS vững chắc và hoạt động tích cực tại các sân chơi công nghệ.",
+            "Sinh viên Khoa Khoa học và Kỹ thuật Thông tin – UIT (2025 – Hiện tại), điểm nổi bật Lập trình hướng đối tượng (9.5/10).",
           bullets: [
-            "GPA: 8.35/10.0 • Nổi bật: Lập trình hướng đối tượng (9.5/10); nền tảng DSA, OOP, Databases, Computer Networks, Computer Architecture.",
-            "Cuộc thi & Sự kiện: MoMo Tech Contest 2026, Replit 10 Year Buildathon 2025, AI Riser Vietnam 2026, CodeTour 2026, DevFest Google Cloud 2026.",
-            "Chứng chỉ: Generative AI & Responsible AI (Coursera), Gemini Certified Student (Google), Thành Thạo Docker & Làm Chủ Git/GitHub (Udemy).",
+            "Nền tảng: Cấu trúc dữ liệu & Giải thuật, OOP, Cơ sở dữ liệu, Mạng máy tính, Tổ chức & Cấu trúc máy tính.",
+            "Cuộc thi: MoMo Tech Contest 2026, Replit 10 Year Buildathon 2025, AI Riser Vietnam 2026, CodeTour 2026, DevFest Google Cloud 2026.",
+            "Chứng chỉ: Generative AI & Responsible AI (Coursera), Gemini Certified Student (Google), Thành Thạo Docker & Làm Chủ Git & GitHub (Udemy).",
           ],
-          actionLabel: "Xem mục Học vấn",
+          actionLabel: "Xem Act 5: Học vấn",
           actionType: "scroll",
           actionTarget: "credentials",
         }
       : {
           id: "credentials-summary",
-          badge: "UIT • GPA 8.35/10",
+          badge: "UIT • GPA 8.35/10.0",
           title: "Education, Competitions & Certifications",
           summary:
-            "Second-year IT student at UIT – VNU-HCM (Faculty of Information Science & Engineering, 2025–Present) combining strong CS coursework with active competition experience.",
+            "Faculty of Information Science & Engineering at UIT – VNU-HCM (2025–Present), with OOP 9.5/10.",
           bullets: [
-            "GPA: 8.35/10.0 • Highlight: Object-Oriented Programming (9.5/10); Foundations in DSA, OOP, Databases, Networks & Architecture.",
+            "Foundations: DSA, OOP, Databases, Computer Networks, Computer Organization & Architecture.",
             "Events: MoMo Tech Contest 2026, Replit 10 Year Buildathon 2025, AI Riser Vietnam 2026, CodeTour 2026, DevFest Google Cloud 2026.",
             "Certs: Generative AI & Responsible AI (Coursera), Gemini Certified Student (Google), Docker Mastery & Git/GitHub Mastery (Udemy).",
           ],
@@ -971,38 +1001,36 @@ export function resolveAssistantQuery(
 
   if (
     chipId === "contact" ||
-    /liên hệ|ứng tuyển|email|phone|sđt|cv|github|tuyển dụng|contact|hire|hcm|quận 12/.test(
-      q
-    )
+    /liên hệ|contact|email|phone|sđt|cv|github|tuyển|hire|quận 12/.test(q)
   ) {
     return isVi
       ? {
           id: "contact-summary",
-          badge: "Sẵn sàng kết nối",
-          title: "Thông tin liên hệ & Tải CV trực tiếp",
+          badge: "LIÊN HỆ & TẢI CV",
+          title: "Thông tin kết nối trực tiếp",
           summary:
-            "Anh Duy hiện đang học tập và làm việc tại Quận 12, TP.HCM; sẵn sàng trao đổi cơ hội thực tập và phát triển sản phẩm AI ứng dụng.",
+            "Hiện đang học tập và làm việc tại Quận 12, TP.HCM; sẵn sàng trao đổi cơ hội AI Systems, Applied AI & AI Healthcare.",
           bullets: [
             "Email: duydang.work.dev@gmail.com • Điện thoại: 0356 999 730",
-            "GitHub: https://github.com/Duy-D3v • Portfolio: portfolio.duydev.cloud",
-            "Bản CV định dạng PDF có thể tải trực tiếp tại nút Tải CV (PDF).",
+            "GitHub: https://github.com/Duy-D3v • Domain: portfolio.duydev.cloud",
+            "Tải CV PDF trực tiếp qua nút Tải CV (PDF).",
           ],
-          actionLabel: "Mở Spatial Contact Dock",
+          actionLabel: "Đi tới Liên hệ",
           actionType: "scroll",
           actionTarget: "contact",
         }
       : {
           id: "contact-summary",
-          badge: "Open to Connect",
-          title: "Direct Contact & Resume Access",
+          badge: "CONTACT & RESUME",
+          title: "Direct Contact Channels",
           summary:
-            "Based in District 12, Ho Chi Minh City and ready to discuss Applied AI, AI Healthcare, and Agent Engineering opportunities.",
+            "Based in District 12, HCMC; open to AI Systems, Applied AI & AI Healthcare Engineering collaborations.",
           bullets: [
             "Email: duydang.work.dev@gmail.com • Phone: 0356 999 730",
-            "GitHub: https://github.com/Duy-D3v • Portfolio: portfolio.duydev.cloud",
-            "PDF resume is available via the Download CV (PDF) action.",
+            "GitHub: https://github.com/Duy-D3v • Domain: portfolio.duydev.cloud",
+            "Resume PDF available via Download CV (PDF).",
           ],
-          actionLabel: "Go to Contact Dock",
+          actionLabel: "Jump to Contact",
           actionType: "scroll",
           actionTarget: "contact",
         };
@@ -1011,31 +1039,31 @@ export function resolveAssistantQuery(
   return isVi
     ? {
         id: "matched-fallback",
-        badge: "Gợi ý phù hợp",
-        title: `Tổng quan hồ sơ cho “${rawQuery.trim().slice(0, 48)}”`,
+        badge: "GỢI Ý HỒ SƠ",
+        title: `Kết quả cho “${rawQuery.trim().slice(0, 46)}”`,
         summary:
-          "Hồ sơ của Đặng Hoàng Anh Duy tập trung vào AI Systems, ONNX cục bộ bảo vệ PII, AI Vision và hạ tầng Docker/Next.js thực chiến.",
+          "Hồ sơ của Đặng Hoàng Anh Duy tập trung vào AI Vision, ONNX cục bộ trên trình duyệt, Multi-Agent Orchestration và hạ tầng Docker/Next.js.",
         bullets: [
-          "3 dự án nổi bật: Merchant AI Copilot, DuyDev Studio và DanDan AI.",
-          "Kỹ năng chính: Python, C++, SQL, JavaScript, Next.js, Docker, MCP & Multi-Agent Orchestration.",
+          "3 dự án trọng điểm: Merchant AI Copilot, DuyDev Studio, DanDan.",
+          "Kỹ năng cốt lõi: Python, C++, SQL, Next.js, Docker, MCP & Agent Skills Rules.",
           "UIT – ĐHQG-TP.HCM (GPA 8.35/10.0, OOP 9.5/10).",
         ],
-        actionLabel: "Xem tất cả kỹ năng",
+        actionLabel: "Xem Năng lực kỹ thuật",
         actionType: "scroll",
         actionTarget: "skills",
       }
     : {
         id: "matched-fallback",
-        badge: "Profile Match",
-        title: `Profile Overview for “${rawQuery.trim().slice(0, 48)}”`,
+        badge: "PROFILE MATCH",
+        title: `Results for “${rawQuery.trim().slice(0, 46)}”`,
         summary:
-          "Đặng Hoàng Anh Duy focuses on practical AI Systems, browser-local ONNX privacy filters, AI Vision verification, and Docker/Next.js deployment.",
+          "Đặng Hoàng Anh Duy focuses on AI Vision verification, browser-local ONNX privacy filters, Multi-Agent workflows, and Next.js/Docker infrastructure.",
         bullets: [
-          "3 flagship builds: Merchant AI Copilot, DuyDev Studio, and DanDan.",
-          "Core stack: Python, C++, SQL, JavaScript, Next.js, Docker, MCP & Multi-Agent Orchestration.",
+          "3 flagship builds: Merchant AI Copilot, DuyDev Studio, DanDan.",
+          "Core stack: Python, C++, SQL, Next.js, Docker, MCP & Agent Skills Rules.",
           "UIT – VNU-HCM (GPA 8.35/10.0, OOP 9.5/10).",
         ],
-        actionLabel: "Jump to Skills Matrix",
+        actionLabel: "View Skills Constellation",
         actionType: "scroll",
         actionTarget: "skills",
       };

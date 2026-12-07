@@ -4,7 +4,6 @@ import React from "react";
 
 interface WebGLErrorBoundaryProps {
   children: React.ReactNode;
-  fallback?: React.ReactNode;
 }
 
 interface WebGLErrorBoundaryState {
@@ -26,7 +25,7 @@ export class WebGLErrorBoundary extends React.Component<
 
   render() {
     if (this.state.hasError) {
-      return this.props.fallback ?? null;
+      return null;
     }
     return this.props.children;
   }

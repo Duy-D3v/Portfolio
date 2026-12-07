@@ -2,19 +2,20 @@ import type { Metadata, Viewport } from "next";
 import {
   Be_Vietnam_Pro,
   JetBrains_Mono,
-  Plus_Jakarta_Sans,
+  Playfair_Display,
 } from "next/font/google";
 import "./globals.css";
 
-const plusJakarta = Plus_Jakarta_Sans({
-  variable: "--font-jakarta",
+const playfairDisplay = Playfair_Display({
+  variable: "--font-serif",
   subsets: ["latin", "vietnamese"],
-  weight: ["400", "500", "600", "700", "800"],
+  weight: ["400", "500", "600", "700"],
+  style: ["normal", "italic"],
   display: "swap",
 });
 
-const beVietnam = Be_Vietnam_Pro({
-  variable: "--font-be-vietnam",
+const beVietnamPro = Be_Vietnam_Pro({
+  variable: "--font-sans",
   subsets: ["latin", "vietnamese"],
   weight: ["400", "500", "600", "700"],
   display: "swap",
@@ -31,7 +32,7 @@ const SITE_URL = "https://portfolio.duydev.cloud";
 const TITLE =
   "Đặng Hoàng Anh Duy — AI Systems & Agent Engineer | portfolio.duydev.cloud";
 const DESCRIPTION =
-  "3D Spatial Portfolio của Đặng Hoàng Anh Duy — Sinh viên CNTT UIT (GPA 8.35/10), xây dựng sản phẩm AI thực chiến, on-device ONNX bảo mật dữ liệu, AI Vision và hệ thống Multi-Agent cho đội ngũ AI Healthcare & Applied AI.";
+  "3D Interactive Spatial Portfolio của Đặng Hoàng Anh Duy — Sinh viên năm hai CNTT UIT (GPA 8.35/10), xây dựng sản phẩm AI thực chiến, ONNX cục bộ bảo mật dữ liệu, AI Vision và hệ thống Multi-Agent cho đội ngũ AI Healthcare & Applied AI.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -50,7 +51,7 @@ export const metadata: Metadata = {
     "AI Vision",
     "AI Healthcare",
     "UIT VNU-HCM",
-    "Next.js",
+    "Three.js",
   ],
   authors: [{ name: "Đặng Hoàng Anh Duy", url: SITE_URL }],
   creator: "Đặng Hoàng Anh Duy",
@@ -78,7 +79,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#eef2f8",
+  themeColor: "#090d1a",
   width: "device-width",
   initialScale: 1,
 };
@@ -91,9 +92,9 @@ export default function RootLayout({
   return (
     <html
       lang="vi"
-      className={`${plusJakarta.variable} ${beVietnam.variable} ${jetbrainsMono.variable} scroll-smooth`}
+      className={`${playfairDisplay.variable} ${beVietnamPro.variable} ${jetbrainsMono.variable}`}
     >
-      <body className="min-h-screen antialiased selection:bg-[#2563eb]/15 selection:text-[#0f172a]">
+      <body className="min-h-screen bg-[#090d1a] text-[#cbd5e1] antialiased selection:bg-[#f8b07e]/25 selection:text-[#f5f4f0]">
         {children}
       </body>
     </html>

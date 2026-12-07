@@ -1,15 +1,16 @@
 "use client";
 
-import { Download, Layers, Volume2, VolumeX } from "lucide-react";
-import type { Locale, PortfolioContent } from "@/data/portfolio";
-import { microAudio } from "@/lib/microAudio";
+import { Download, Volume2, VolumeX } from "lucide-react";
+import type { Locale, PortfolioDictionary } from "@/data/portfolio";
+import { audioEngine } from "@/lib/audio";
 
 interface FloatingNavProps {
-  content: PortfolioContent["nav"];
+  content: PortfolioDictionary["nav"];
   locale: Locale;
   onLocaleChange: (next: Locale) => void;
   isMuted: boolean;
   onToggleMute: () => void;
+  onNavigateHash: (hash: string) => void;
 }
 
 export function FloatingNav({
@@ -18,6 +19,7 @@ export function FloatingNav({
   onLocaleChange,
   isMuted,
   onToggleMute,
+  onNavigateHash,
 }: FloatingNavProps) {
   const navLinks = [
     { href: "#projects", label: content.projects },
@@ -27,38 +29,52 @@ export function FloatingNav({
   ];
 
   return (
-    <header className="sticky top-3 z-40 mx-auto w-full max-w-6xl px-3 sm:px-6">
+    <header className="sticky top-0 z-40 w-full bg-gradient-to-b from-[#090d1a]/85 via-[#090d1a]/45 to-transparent pb-3">
       <nav
         aria-label="Primary navigation"
-        className="liquid-glass-elevated flex items-center justify-between gap-2 rounded-[22px] px-3 py-2 sm:px-4"
+        className="mx-auto flex w-full max-w-6xl items-center justify-between gap-2 px-4 pt-4 sm:px-6 sm:pt-5"
       >
+        {/* Left: Dual-dot glowing brand mark */}
         <a
           href="#top"
-          onClick={() => microAudio.playClick()}
-          className="flex min-h-[44px] min-w-0 items-center gap-2 rounded-xl px-2 text-[#0f172a] transition-colors hover:bg-white/60"
+          onClick={(e) => {
+            e.preventDefault();
+            audioEngine.playClick();
+            onNavigateHash("#top");
+          }}
+          className="flex min-h-[44px] min-w-0 items-center gap-2 rounded-full px-1 text-[#f5f4f0] transition-opacity hover:opacity-90 sm:gap-2.5 sm:px-2"
         >
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#2563eb]/10 text-[#1d4ed8]">
-            <Layers className="h-4 w-4" aria-hidden="true" />
+          <span
+            aria-hidden="true"
+            className="relative flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full bg-gradient-to-r from-[#f8b07e] via-[#d7a9d4] to-[#6f8cff] shadow-[0_0_16px_rgba(248,176,126,0.55)] sm:h-4 sm:w-4"
+          >
+            <span className="h-3 w-[1px] bg-[#090d1a]/35 sm:h-3.5" />
           </span>
-          <span className="font-mono-tech truncate text-[11px] font-semibold tracking-tight sm:text-sm">
+          <span className="font-mono-tech truncate text-[10.5px] font-medium tracking-tight text-[#f5f4f0] sm:text-sm">
             {content.domain}
           </span>
         </a>
 
-        <div className="hidden items-center gap-1 md:flex">
+        {/* Center: Dark frosted floating pill */}
+        <div className="twilight-pill hidden items-center gap-1 rounded-full px-2 py-1 md:flex">
           {navLinks.map((item) => (
             <a
               key={item.href}
               href={item.href}
-              onMouseEnter={() => microAudio.playHover()}
-              onClick={() => microAudio.playClick()}
-              className="flex min-h-[44px] items-center rounded-xl px-3.5 text-sm font-medium text-[#334155] transition-colors hover:bg-white/70 hover:text-[#0f172a]"
+              onMouseEnter={() => audioEngine.playHover()}
+              onClick={(e) => {
+                e.preventDefault();
+                audioEngine.playClick();
+                onNavigateHash(item.href);
+              }}
+              className="flex min-h-[38px] items-center rounded-full px-3.5 text-[13px] font-medium text-[#cbd5e1] transition-colors hover:bg-white/[0.08] hover:text-[#f5f4f0]"
             >
               {item.label}
             </a>
           ))}
         </div>
 
+        {/* Right: Sound, VI/EN, Ivory CV CTA */}
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           <button
             type="button"
@@ -66,19 +82,19 @@ export function FloatingNav({
             aria-pressed={!isMuted}
             aria-label={isMuted ? content.soundOff : content.soundOn}
             title={isMuted ? content.soundOff : content.soundOn}
-            className="liquid-pill flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-xl px-2.5 text-[#334155] transition-colors hover:bg-white/90 hover:text-[#0f172a]"
+            className="twilight-pill flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-full text-[#cbd5e1] transition-colors hover:border-white/20 hover:text-[#f5f4f0]"
           >
             {isMuted ? (
               <VolumeX className="h-4 w-4" aria-hidden="true" />
             ) : (
-              <Volume2 className="h-4 w-4 text-[#2563eb]" aria-hidden="true" />
+              <Volume2 className="h-4 w-4 text-[#f8b07e]" aria-hidden="true" />
             )}
           </button>
 
           <div
             role="group"
             aria-label="Language switcher"
-            className="liquid-pill flex min-h-[44px] items-center rounded-xl p-1"
+            className="twilight-pill flex min-h-[44px] items-center rounded-full p-1"
           >
             {(["vi", "en"] as const).map((code) => {
               const active = locale === code;
@@ -87,14 +103,14 @@ export function FloatingNav({
                   key={code}
                   type="button"
                   onClick={() => {
-                    microAudio.playClick();
+                    audioEngine.playClick();
                     onLocaleChange(code);
                   }}
                   aria-pressed={active}
-                  className={`flex min-h-[34px] min-w-[36px] cursor-pointer items-center justify-center rounded-lg px-2 text-xs font-semibold uppercase tracking-wide transition-all ${
+                  className={`flex min-h-[34px] min-w-[34px] cursor-pointer items-center justify-center rounded-full px-2 text-[11px] font-semibold uppercase tracking-wider transition-all ${
                     active
-                      ? "bg-[#0f172a] text-white shadow-sm"
-                      : "text-[#475569] hover:text-[#0f172a]"
+                      ? "bg-[#f5f4f0] text-[#090d1a]"
+                      : "text-[#94a3b8] hover:text-[#f5f4f0]"
                   }`}
                 >
                   {code}
@@ -106,10 +122,10 @@ export function FloatingNav({
           <a
             href="/DangHoangAnhDuy_CV.pdf"
             download="DangHoangAnhDuy_CV.pdf"
-            onClick={() => microAudio.playClick()}
-            className="flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#1d4ed8] px-3 text-xs font-semibold text-white shadow-[0_8px_20px_-6px_rgba(29,78,216,0.48)] transition-all hover:bg-[#1e40af] sm:px-3.5 sm:text-sm"
+            onClick={() => audioEngine.playClick()}
+            className="ivory-cta flex min-h-[44px] items-center gap-1.5 rounded-full px-3 text-xs font-semibold sm:px-4 sm:text-[13px]"
           >
-            <Download className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <Download className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span className="hidden sm:inline">{content.downloadCv}</span>
             <span className="sm:hidden">CV</span>
           </a>
