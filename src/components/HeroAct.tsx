@@ -1,17 +1,23 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { ArrowRight, Download, Mail } from "lucide-react";
-import type { PortfolioDictionary } from "@/data/portfolio";
+import { useEffect, useRef, useState } from "react";
+import { ArrowRight, Download, Mail, Move3d } from "lucide-react";
+import type { Locale, PortfolioDictionary } from "@/data/portfolio";
+import { addCoreDragDelta, setCoreDragging } from "@/lib/sceneSignals";
 import { MagneticButton } from "@/components/ui/MagneticButton";
+import { ScrambleText } from "@/components/ui/ScrambleText";
+import { ScrollWordReveal } from "@/components/ui/ScrollWordReveal";
 
 interface HeroActProps {
   hero: PortfolioDictionary["hero"];
+  locale: Locale;
   onNavigateHash: (hash: string) => void;
 }
 
-export function HeroAct({ hero, onNavigateHash }: HeroActProps) {
+export function HeroAct({ hero, locale, onNavigateHash }: HeroActProps) {
   const [saigonTime, setSaigonTime] = useState<string>("--:--:--");
+  const [draggingCore, setDraggingCore] = useState(false);
+  const lastDragPointRef = useRef<{ x: number; y: number } | null>(null);
 
   useEffect(() => {
     const formatter = new Intl.DateTimeFormat("en-GB", {
@@ -27,13 +33,54 @@ export function HeroAct({ hero, onNavigateHash }: HeroActProps) {
     return () => window.clearInterval(timer);
   }, []);
 
+  const handleCorePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    lastDragPointRef.current = { x: e.clientX, y: e.clientY };
+    setDraggingCore(true);
+    setCoreDragging(true);
+  };
+
+  const handleCorePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!lastDragPointRef.current) return;
+    const dx = e.clientX - lastDragPointRef.current.x;
+    const dy = e.clientY - lastDragPointRef.current.y;
+    lastDragPointRef.current = { x: e.clientX, y: e.clientY };
+    addCoreDragDelta(dx, dy);
+  };
+
+  const handleCorePointerEnd = () => {
+    if (!lastDragPointRef.current) return;
+    lastDragPointRef.current = null;
+    setDraggingCore(false);
+    setCoreDragging(false);
+  };
+
   return (
     <section
       id="top"
       data-theme="hero"
       className="relative mx-auto flex min-h-[100svh] w-full max-w-6xl flex-col justify-center px-4 pt-28 pb-14 sm:px-6 sm:pt-32 sm:pb-16"
     >
-      <div className="max-w-xl lg:max-w-[580px]">
+      {/* Desktop Hero direct-drag 3D core inertia zone */}
+      <div
+        role="presentation"
+        data-interactive="true"
+        data-testid="hero-drag-zone"
+        data-cursor={draggingCore ? "grabbing" : "grab"}
+        onPointerDown={handleCorePointerDown}
+        onPointerMove={handleCorePointerMove}
+        onPointerUp={handleCorePointerEnd}
+        onPointerCancel={handleCorePointerEnd}
+        className="group absolute top-24 right-0 bottom-12 z-[5] hidden w-[45%] cursor-grab items-end justify-center pb-6 select-none active:cursor-grabbing lg:flex"
+      >
+        <span className="font-mono-tech pointer-events-none inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-[#080d1a]/70 px-3 py-1 text-[11px] tracking-wider text-[#cbd5e1] opacity-0 backdrop-blur-md transition-opacity duration-200 group-hover:opacity-75">
+          <Move3d className="h-3.5 w-3.5 text-[#2dd4bf]" aria-hidden="true" />
+          <span>{locale === "vi" ? "Kéo xoay lõi 3D" : "Drag 3D Core"}</span>
+        </span>
+      </div>
+
+      <div className="relative z-10 max-w-xl lg:max-w-[580px]">
         <div className="inline-flex items-center gap-2.5">
           <span
             aria-hidden="true"
@@ -51,9 +98,13 @@ export function HeroAct({ hero, onNavigateHash }: HeroActProps) {
           </span>
         </h1>
 
-        <p className="mt-6 max-w-lg text-[15px] leading-[1.74] text-[#e2e8f0] sm:text-base">
-          {hero.intro}
-        </p>
+        <ScrollWordReveal
+          text={hero.intro}
+          offsetStart="start 1.0"
+          offsetEnd="start 0.58"
+          data-cursor="text"
+          className="mt-6 max-w-lg text-[15px] leading-[1.74] text-[#e2e8f0] sm:text-base"
+        />
 
         <div className="mt-8 flex flex-wrap items-center gap-3">
           <MagneticButton
@@ -64,7 +115,7 @@ export function HeroAct({ hero, onNavigateHash }: HeroActProps) {
             }}
             className="alabaster-cta flex min-h-[48px] items-center gap-2 rounded-full px-6 text-sm font-semibold"
           >
-            <span>{hero.primaryCta}</span>
+            <ScrambleText text={hero.primaryCta} />
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </MagneticButton>
 

@@ -4,6 +4,8 @@ import { ArrowUpRight, ExternalLink } from "lucide-react";
 import type { PortfolioDictionary, ProjectItem } from "@/data/portfolio";
 import { GitHubIcon } from "@/components/icons/GitHubIcon";
 import { SpotlightCard } from "@/components/ui/SpotlightCard";
+import { ScrambleText } from "@/components/ui/ScrambleText";
+import { ScrollWordReveal } from "@/components/ui/ScrollWordReveal";
 import { MerchantVisionSandbox } from "@/components/sandboxes/MerchantVisionSandbox";
 import { StudioPipelineSandbox } from "@/components/sandboxes/StudioPipelineSandbox";
 import { DanDanOnnxSandbox } from "@/components/sandboxes/DanDanOnnxSandbox";
@@ -58,9 +60,13 @@ export function ProjectsAct({
             {section.titleLine2Italic}
           </span>
         </h2>
-        <p className="mt-4 text-[15px] leading-relaxed text-[#cbd5e1] sm:text-base">
-          {section.subtitle}
-        </p>
+        <ScrollWordReveal
+          text={section.subtitle}
+          offsetStart="start 0.88"
+          offsetEnd="start 0.44"
+          data-cursor="text"
+          className="mt-4 text-[15px] leading-relaxed text-[#cbd5e1] sm:text-base"
+        />
       </div>
 
       {/* 2-Column Asymmetric Interactive Split Showcases */}
@@ -72,6 +78,7 @@ export function ProjectsAct({
           return (
             <div
               key={project.id}
+              id={`project-${project.id}`}
               data-theme={project.themeKey}
               className="grid grid-cols-1 items-center gap-6 lg:grid-cols-12 lg:gap-8"
             >
@@ -87,7 +94,7 @@ export function ProjectsAct({
                     <span
                       className={`font-mono-tech text-sm font-semibold ${palette.indexColor}`}
                     >
-                      {project.index}
+                      <ScrambleText text={project.index} />
                     </span>
                     <span className="h-3 w-[1px] bg-white/15" aria-hidden="true" />
                     <span
@@ -108,7 +115,10 @@ export function ProjectsAct({
                   {project.subtitle}
                 </p>
 
-                <p className="mt-4 text-[15px] leading-[1.72] text-[#e2e8f0] sm:text-base">
+                <p
+                  data-cursor="text"
+                  className="mt-4 text-[15px] leading-[1.72] text-[#e2e8f0] sm:text-base"
+                >
                   {project.summary}
                 </p>
 
@@ -141,10 +151,11 @@ export function ProjectsAct({
                 <div className="mt-6 flex flex-wrap items-center gap-2.5 border-t border-white/10 pt-5">
                   <button
                     type="button"
+                    data-cursor="inspect"
                     onClick={() => onOpenProject(project.id)}
                     className="alabaster-cta flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-full px-4 text-xs font-semibold sm:text-sm"
                   >
-                    <span>{section.inspectLabel}</span>
+                    <ScrambleText text={section.inspectLabel} />
                     <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
                   </button>
 
@@ -152,6 +163,7 @@ export function ProjectsAct({
                     href={project.liveUrl}
                     target="_blank"
                     rel="noopener noreferrer"
+                    data-cursor="live"
                     className="obsidian-pill flex min-h-[44px] items-center gap-1.5 rounded-full px-4 text-xs font-medium text-[#f8fafc] transition-colors hover:border-[#2dd4bf]/40 hover:bg-white/[0.08] sm:text-sm"
                   >
                     <ExternalLink className="h-3.5 w-3.5 text-[#2dd4bf]" aria-hidden="true" />
@@ -162,6 +174,7 @@ export function ProjectsAct({
                     href={project.githubUrl}
                     target="_blank"
                     rel="noopener noreferrer"
+                    data-cursor="live"
                     className="obsidian-pill flex min-h-[44px] items-center gap-1.5 rounded-full px-4 text-xs font-medium text-[#e2e8f0] transition-colors hover:border-white/25 hover:text-[#f8fafc] sm:text-sm"
                   >
                     <GitHubIcon className="h-3.5 w-3.5" />
@@ -172,6 +185,7 @@ export function ProjectsAct({
 
               {/* Playable Client-Side Mini-Sandbox */}
               <div
+                data-sandbox="true"
                 className={`lg:col-span-6 ${
                   sandboxLeft ? "lg:order-1" : "lg:order-2"
                 }`}

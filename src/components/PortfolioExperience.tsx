@@ -3,18 +3,23 @@
 import dynamic from "next/dynamic";
 import Lenis from "lenis";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { MotionConfig } from "framer-motion";
 import {
   type Locale,
   PORTFOLIO_DATA,
   type SectionThemeKey,
 } from "@/data/portfolio";
 import {
+  sceneSignals,
+  setCoreThemeOverride,
   setMobileSignal,
   setModalOpenSignal,
   setPointerCoords,
   setReducedMotionSignal,
   setScrollProgress,
+  setScrollVelocity,
   setSectionThemeIndex,
+  triggerImpulse,
 } from "@/lib/sceneSignals";
 import { FloatingNav } from "./FloatingNav";
 import { HeroAct } from "./HeroAct";
@@ -24,6 +29,10 @@ import { SkillsAct } from "./SkillsAct";
 import { CredentialsAct } from "./CredentialsAct";
 import { ContactFinaleAct } from "./ContactFinaleAct";
 import { ToastBanner } from "./ui/ToastBanner";
+import { MorphingCursor } from "./ui/MorphingCursor";
+import { DotGridMask } from "./ui/DotGridMask";
+import { TechVelocityMarquee } from "./ui/TechVelocityMarquee";
+import { CommandPalette } from "./ui/CommandPalette";
 
 const SpatialCoreScene = dynamic(
   () =>
@@ -59,14 +68,37 @@ const AMBIENT_WASHES: Record<SectionThemeKey, string> = {
     "radial-gradient(54% 48% at 50% 62%, rgba(45,212,191,0.10) 0%, transparent 70%), radial-gradient(42% 42% at 28% 36%, rgba(251,191,36,0.06) 0%, transparent 70%)",
 };
 
+const GRID_ACCENTS: Record<SectionThemeKey, string> = {
+  hero: "rgba(45, 212, 191, 0.95)",
+  merchant: "rgba(251, 191, 36, 0.95)",
+  studio: "rgba(56, 189, 248, 0.95)",
+  dandan: "rgba(167, 139, 250, 0.95)",
+  skills: "rgba(45, 212, 191, 0.95)",
+  credentials: "rgba(251, 191, 36, 0.92)",
+  contact: "rgba(45, 212, 191, 0.95)",
+};
+
+const CORE_THEME_LABELS = ["Cyan-Amber", "Emerald-Gold", "Violet-Indigo"] as const;
+const CORE_THEME_GRID_COLORS = [
+  "rgba(45, 212, 191, 0.95)",
+  "rgba(52, 211, 153, 0.95)",
+  "rgba(167, 139, 250, 0.95)",
+] as const;
+
+const INTERACTIVE_CLICK_SELECTOR =
+  "a, button, input, textarea, select, label, [role='button'], [role='dialog'], [role='listbox'], [data-interactive='true'], [data-sandbox='true']";
+
 export function PortfolioExperience() {
   const [locale, setLocale] = useState<Locale>("vi");
   const [activeTheme, setActiveTheme] = useState<SectionThemeKey>("hero");
   const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [coreThemePreset, setCoreThemePreset] = useState<number | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   const lenisRef = useRef<Lenis | null>(null);
   const toastTimerRef = useRef<number | null>(null);
+  const modalOpenRef = useRef(false);
 
   const dictionary = PORTFOLIO_DATA[locale];
 
@@ -81,8 +113,19 @@ export function PortfolioExperience() {
   }, [locale]);
 
   useEffect(() => {
-    setModalOpenSignal(Boolean(activeProjectId));
-  }, [activeProjectId]);
+    const isAnyModalOpen = Boolean(activeProjectId || paletteOpen);
+    modalOpenRef.current = isAnyModalOpen;
+    setModalOpenSignal(isAnyModalOpen);
+    if (isAnyModalOpen) {
+      lenisRef.current?.stop();
+    } else {
+      lenisRef.current?.start();
+    }
+  }, [activeProjectId, paletteOpen]);
+
+  useEffect(() => {
+    setCoreThemeOverride(coreThemePreset ?? -1);
+  }, [coreThemePreset]);
 
   useEffect(() => {
     setSectionThemeIndex(THEME_TO_INDEX[activeTheme]);
@@ -94,6 +137,15 @@ export function PortfolioExperience() {
     const syncMobile = () => setMobileSignal(window.innerWidth < 768);
     syncMotion();
     syncMobile();
+
+    let velIdleTimer: number | null = null;
+    const scheduleVelZero = () => {
+      if (velIdleTimer !== null) window.clearTimeout(velIdleTimer);
+      velIdleTimer = window.setTimeout(() => {
+        setScrollVelocity(0);
+        velIdleTimer = null;
+      }, 120);
+    };
 
     const updateNativeScroll = () => {
       const maxScroll = Math.max(
@@ -113,9 +165,14 @@ export function PortfolioExperience() {
         touchMultiplier: 1.4,
       });
       lenisRef.current = lenis;
-      lenis.on("scroll", ({ progress }: { progress: number }) => {
-        setScrollProgress(progress);
-      });
+      lenis.on(
+        "scroll",
+        ({ progress, velocity }: { progress: number; velocity: number }) => {
+          setScrollProgress(progress);
+          setScrollVelocity(velocity);
+          scheduleVelZero();
+        }
+      );
       const rafLoop = (time: number) => {
         lenis?.raf(time);
         rafId = window.requestAnimationFrame(rafLoop);
@@ -130,6 +187,24 @@ export function PortfolioExperience() {
       const nx = (e.clientX / Math.max(1, window.innerWidth)) * 2 - 1;
       const ny = -((e.clientY / Math.max(1, window.innerHeight)) * 2 - 1);
       setPointerCoords(nx, ny);
+    };
+
+    const handleGlobalKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setPaletteOpen((prev) => !prev);
+      }
+    };
+
+    const handleBackgroundClick = (e: MouseEvent) => {
+      if (modalOpenRef.current || mediaQuery.matches) return;
+      if (performance.now() - sceneSignals.lastDragEndTime < 250) return;
+      const target = e.target instanceof Element ? e.target : null;
+      if (target?.closest(INTERACTIVE_CLICK_SELECTOR)) return;
+
+      const nx = (e.clientX / Math.max(1, window.innerWidth)) * 2 - 1;
+      const ny = -((e.clientY / Math.max(1, window.innerHeight)) * 2 - 1);
+      triggerImpulse(nx, ny);
     };
 
     // Section-aware ambient lighting observer
@@ -155,9 +230,12 @@ export function PortfolioExperience() {
     mediaQuery.addEventListener("change", syncMotion);
     window.addEventListener("resize", syncMobile, { passive: true });
     window.addEventListener("pointermove", handlePointerMove, { passive: true });
+    window.addEventListener("keydown", handleGlobalKeyDown);
+    window.addEventListener("click", handleBackgroundClick);
 
     return () => {
       if (rafId) window.cancelAnimationFrame(rafId);
+      if (velIdleTimer !== null) window.clearTimeout(velIdleTimer);
       if (toastTimerRef.current !== null) {
         window.clearTimeout(toastTimerRef.current);
       }
@@ -168,6 +246,8 @@ export function PortfolioExperience() {
       mediaQuery.removeEventListener("change", syncMotion);
       window.removeEventListener("resize", syncMobile);
       window.removeEventListener("pointermove", handlePointerMove);
+      window.removeEventListener("keydown", handleGlobalKeyDown);
+      window.removeEventListener("click", handleBackgroundClick);
     };
   }, []);
 
@@ -200,8 +280,59 @@ export function PortfolioExperience() {
     }, 2400);
   }, []);
 
+  const handleCopyText = useCallback(
+    async (value: string, toastMsg: string) => {
+      try {
+        await navigator.clipboard.writeText(value);
+        onNotifySuccess(toastMsg);
+      } catch {
+        const ta = document.createElement("textarea");
+        ta.value = value;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand("copy");
+          onNotifySuccess(toastMsg);
+        } finally {
+          document.body.removeChild(ta);
+        }
+      }
+
+      function onNotifySuccess(msg: string) {
+        window.dispatchEvent(new CustomEvent("portfolio:cursor-copied"));
+        handleNotify(msg);
+      }
+    },
+    [handleNotify]
+  );
+
+  const handleCycleCoreTheme = useCallback(() => {
+    setCoreThemePreset((prev) => {
+      const next = prev === null ? 0 : (prev + 1) % CORE_THEME_LABELS.length;
+      const label = CORE_THEME_LABELS[next];
+      handleNotify(
+        locale === "vi" ? `Bảng màu Lõi 3D: ${label}` : `3D Core Theme: ${label}`
+      );
+      return next;
+    });
+  }, [handleNotify, locale]);
+
+  const activeCoreThemeLabel =
+    coreThemePreset === null
+      ? locale === "vi"
+        ? "Tự động"
+        : "Auto"
+      : CORE_THEME_LABELS[coreThemePreset];
+
+  const gridAccentColor =
+    coreThemePreset !== null
+      ? CORE_THEME_GRID_COLORS[coreThemePreset]
+      : GRID_ACCENTS[activeTheme];
+
   return (
-    <>
+    <MotionConfig reducedMotion="user">
       <div className="obsidian-atmosphere" aria-hidden="true" />
       {(Object.keys(AMBIENT_WASHES) as SectionThemeKey[]).map((key) => (
         <div
@@ -214,6 +345,7 @@ export function PortfolioExperience() {
         />
       ))}
       <SpatialCoreScene />
+      <DotGridMask accentColor={gridAccentColor} />
       <div className="film-grain" aria-hidden="true" />
 
       <div className="relative z-10 flex min-h-screen flex-col">
@@ -223,11 +355,13 @@ export function PortfolioExperience() {
           activeTheme={activeTheme}
           onLocaleChange={setLocale}
           onNavigateHash={handleNavigateHash}
+          onOpenPalette={() => setPaletteOpen(true)}
         />
 
         <main className="flex-1">
           <HeroAct
             hero={dictionary.hero}
+            locale={locale}
             onNavigateHash={handleNavigateHash}
           />
 
@@ -236,6 +370,8 @@ export function PortfolioExperience() {
             projects={dictionary.projects}
             onOpenProject={handleOpenProject}
           />
+
+          <TechVelocityMarquee />
 
           <SkillsAct
             section={dictionary.skillsSection}
@@ -251,6 +387,21 @@ export function PortfolioExperience() {
         />
       </div>
 
+      <MorphingCursor locale={locale} disabled={paletteOpen} />
+
+      <CommandPalette
+        open={paletteOpen}
+        locale={locale}
+        activeCoreThemeLabel={activeCoreThemeLabel}
+        onClose={() => setPaletteOpen(false)}
+        onNavigateHash={handleNavigateHash}
+        onToggleLocale={() =>
+          setLocale((prev) => (prev === "vi" ? "en" : "vi"))
+        }
+        onCycleCoreTheme={handleCycleCoreTheme}
+        onCopyText={handleCopyText}
+      />
+
       <ToastBanner message={toastMessage} />
 
       <ProjectModal
@@ -258,6 +409,6 @@ export function PortfolioExperience() {
         labels={dictionary.projectsSection}
         onClose={handleCloseProject}
       />
-    </>
+    </MotionConfig>
   );
 }

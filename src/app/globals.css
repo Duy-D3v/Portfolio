@@ -231,4 +231,81 @@ body {
     transition: none;
     animation: none;
   }
+
+  .dot-grid-flashlight {
+    display: none;
+  }
+}
+
+/* Fine-pointer custom cursor hide + clean restoration on text inputs */
+@media (pointer: fine) {
+  html.custom-cursor-active,
+  html.custom-cursor-active * {
+    cursor: none !important;
+  }
+
+  html.custom-cursor-active input,
+  html.custom-cursor-active textarea,
+  html.custom-cursor-active select,
+  html.custom-cursor-active [contenteditable="true"] {
+    cursor: auto !important;
+  }
+}
+
+/* Technical dot-grid overlay + mouse-following radial flashlight mask */
+.dot-grid-ambient {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0.04;
+  background-image: radial-gradient(rgba(226, 232, 240, 0.72) 1px, transparent 1px);
+  background-size: 26px 26px;
+}
+
+.dot-grid-flashlight {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0;
+  background-image: radial-gradient(
+    var(--grid-accent, rgba(45, 212, 191, 0.95)) 1.15px,
+    transparent 1.15px
+  );
+  background-size: 26px 26px;
+  -webkit-mask-image: radial-gradient(
+    180px circle at var(--mouse-x, -300px) var(--mouse-y, -300px),
+    #000 0%,
+    transparent 100%
+  );
+  mask-image: radial-gradient(
+    180px circle at var(--mouse-x, -300px) var(--mouse-y, -300px),
+    #000 0%,
+    transparent 100%
+  );
+  transition: opacity 260ms ease;
+}
+
+@media (pointer: coarse) {
+  .dot-grid-flashlight {
+    display: none;
+  }
+}
+
+.marquee-mask {
+  -webkit-mask-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    #000 9%,
+    #000 91%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    #000 9%,
+    #000 91%,
+    transparent 100%
+  );
 }

@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { sceneSignals } from "@/lib/sceneSignals";
+import { consumeCoreDragDelta, sceneSignals } from "@/lib/sceneSignals";
 import { WebGLErrorBoundary } from "./WebGLErrorBoundary";
 
 /* -------------------------------------------------------------------------- */
@@ -180,6 +180,9 @@ const MAGNETIC_PARTICLE_VERTEX = /* glsl */ `
   uniform float uTime;
   uniform float uPixelRatio;
   uniform vec2 uPointer;
+  uniform vec3 uImpulsePos;
+  uniform float uImpulseRadius;
+  uniform float uImpulseStrength;
 
   attribute float aScale;
   attribute float aPhase;
@@ -209,12 +212,50 @@ const MAGNETIC_PARTICLE_VERTEX = /* glsl */ `
     orbited.xy += normalize(toCursor + vec2(0.0001)) * pull;
     orbited.z += pull * 0.55;
 
-    vMag = clamp(pull * 2.4, 0.0, 1.0);
+    // Click-to-ripple radial shockwave push
+    float impWave = 0.0;
+    if (uImpulseStrength > 0.001) {
+      vec3 fromImp = orbited - uImpulsePos;
+      float impDist = length(fromImp);
+      float band = exp(-pow((impDist - uImpulseRadius) / 0.62, 2.0));
+      impWave = band * uImpulseStrength;
+      orbited += normalize(fromImp + vec3(0.0, 0.0, 0.0001)) * impWave * 0.62;
+    }
+
+    vMag = clamp(pull * 2.4 + impWave * 1.1, 0.0, 1.0);
 
     vec4 mvPos = modelViewMatrix * vec4(orbited, 1.0);
     gl_Position = projectionMatrix * mvPos;
-    gl_PointSize = (aScale + vMag * 0.85) * uPixelRatio * (19.0 / max(1.8, -mvPos.z));
+    gl_PointSize = (aScale + vMag * 0.9) * uPixelRatio * (19.0 / max(1.8, -mvPos.z));
     vAlpha = 0.35 + 0.42 * sin(uTime * 1.2 + aPhase * 6.283) + vMag * 0.35;
+  }
+`;
+
+const RIPPLE_VERTEX = /* glsl */ `
+  varying vec2 vUv;
+  void main() {
+    vUv = uv;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
+
+const RIPPLE_FRAGMENT = /* glsl */ `
+  uniform float uProgress;
+  uniform float uOpacity;
+  uniform vec3 uColor;
+
+  varying vec2 vUv;
+
+  void main() {
+    vec2 c = vUv * 2.0 - 1.0;
+    float r = length(c);
+    float targetR = mix(0.04, 0.92, uProgress);
+    float thickness = mix(0.024, 0.052, uProgress);
+    float ring = exp(-pow((r - targetR) / thickness, 2.0));
+    float innerEcho = exp(-pow((r - targetR * 0.66) / (thickness * 1.15), 2.0)) * 0.35;
+    float edgeMask = smoothstep(1.0, 0.78, r);
+    float alpha = (ring + innerEcho) * edgeMask * uOpacity;
+    gl_FragColor = vec4(mix(uColor, vec3(0.97, 0.98, 1.0), 0.38) * 1.2, clamp(alpha, 0.0, 0.85));
   }
 `;
 
@@ -253,6 +294,15 @@ const SECTION_THEMES: Record<
   4: { primary: [0.176, 0.831, 0.749], secondary: [0.220, 0.741, 0.973], ringSpeedMul: 1.1, ringTilt: 0.15 },   // Skills: Teal Matrix
   5: { primary: [0.984, 0.749, 0.141], secondary: [0.376, 0.647, 0.980], ringSpeedMul: 0.75, ringTilt: -0.15 }, // Credentials: Champagne + Sapphire
   6: { primary: [0.176, 0.831, 0.749], secondary: [0.984, 0.749, 0.141], ringSpeedMul: 0.8, ringTilt: 0.0 },    // Contact: Calm Teal + Amber
+};
+
+const OVERRIDE_THEMES: Record<
+  number,
+  { primary: [number, number, number]; secondary: [number, number, number] }
+> = {
+  0: { primary: [0.176, 0.831, 0.749], secondary: [0.984, 0.749, 0.141] }, // Cyan-Amber
+  1: { primary: [0.204, 0.827, 0.600], secondary: [0.961, 0.620, 0.043] }, // Emerald-Gold
+  2: { primary: [0.655, 0.545, 0.980], secondary: [0.388, 0.400, 0.945] }, // Violet-Indigo
 };
 
 function buildMagneticShellParticles(count: number) {
@@ -351,6 +401,7 @@ function LiquidNeuralCoreRig({ isMobile }: { isMobile: boolean }) {
   const scannerRingRef = useRef<THREE.Mesh>(null);
   const studioHalosRef = useRef<THREE.Group>(null);
   const shieldMeshRef = useRef<THREE.Mesh>(null);
+  const rippleMeshRef = useRef<THREE.Mesh>(null);
 
   const coreMatRef = useRef<THREE.ShaderMaterial>(null);
   const ringMatRefs = useRef<(THREE.ShaderMaterial | null)[]>([]);
@@ -358,6 +409,7 @@ function LiquidNeuralCoreRig({ isMobile }: { isMobile: boolean }) {
   const studioMatRefs = useRef<(THREE.ShaderMaterial | null)[]>([]);
   const shieldMatRef = useRef<THREE.ShaderMaterial>(null);
   const particleMatRef = useRef<THREE.ShaderMaterial>(null);
+  const rippleMatRef = useRef<THREE.ShaderMaterial>(null);
   const auraPrimaryMatRef = useRef<THREE.ShaderMaterial>(null);
   const auraSecondaryMatRef = useRef<THREE.ShaderMaterial>(null);
 
@@ -369,6 +421,17 @@ function LiquidNeuralCoreRig({ isMobile }: { isMobile: boolean }) {
   const smoothedSecondary = useRef(new THREE.Color(0.984, 0.749, 0.141));
   const targetPrimary = useMemo(() => new THREE.Color(), []);
   const targetSecondary = useMemo(() => new THREE.Color(), []);
+
+  // Direct-drag rotational inertia + click impulse refs (zero React re-renders)
+  const dragRot = useRef({ x: 0, y: 0 });
+  const dragVel = useRef({ x: 0, y: 0 });
+  const lastImpulseId = useRef(0);
+  const rippleActive = useRef(false);
+  const rippleProgress = useRef(0);
+  const rippleWorldOrigin = useMemo(() => new THREE.Vector3(), []);
+  const rayVec = useMemo(() => new THREE.Vector3(), []);
+  const rayDir = useMemo(() => new THREE.Vector3(), []);
+  const localImpulse = useMemo(() => new THREE.Vector3(), []);
 
   const particlesGeo = useMemo(
     () => buildMagneticShellParticles(isMobile ? 64 : 136),
@@ -439,9 +502,21 @@ function LiquidNeuralCoreRig({ isMobile }: { isMobile: boolean }) {
         value: typeof window !== "undefined" ? Math.min(window.devicePixelRatio, 1.5) : 1,
       },
       uPointer: { value: new THREE.Vector2(0, 0) },
+      uImpulsePos: { value: new THREE.Vector3(0, 0, 0) },
+      uImpulseRadius: { value: 0 },
+      uImpulseStrength: { value: 0 },
       uGlobalOpacity: { value: 1 },
       uPrimary: { value: new THREE.Color("#2dd4bf") },
       uSecondary: { value: new THREE.Color("#fbbf24") },
+    }),
+    []
+  );
+
+  const rippleUniforms = useMemo(
+    () => ({
+      uProgress: { value: 0 },
+      uOpacity: { value: 0 },
+      uColor: { value: new THREE.Color("#2dd4bf") },
     }),
     []
   );
@@ -482,8 +557,12 @@ function LiquidNeuralCoreRig({ isMobile }: { isMobile: boolean }) {
 
     const theme =
       SECTION_THEMES[sceneSignals.sectionThemeIndex] ?? SECTION_THEMES[0];
-    // Allow hovered skill pillar to override theme temporarily
-    if (sceneSignals.skillAccentIndex > 0) {
+    // Explicit Command Palette theme override takes priority, then hovered skill pillar, then section theme
+    if (sceneSignals.coreThemeOverride >= 0) {
+      const ov = OVERRIDE_THEMES[sceneSignals.coreThemeOverride] ?? OVERRIDE_THEMES[0];
+      targetPrimary.setRGB(ov.primary[0], ov.primary[1], ov.primary[2]);
+      targetSecondary.setRGB(ov.secondary[0], ov.secondary[1], ov.secondary[2]);
+    } else if (sceneSignals.skillAccentIndex > 0) {
       const skillMap: Record<number, { p: [number, number, number]; s: [number, number, number] }> = {
         1: { p: [0.176, 0.831, 0.749], s: [0.220, 0.741, 0.973] },
         2: { p: [0.984, 0.749, 0.141], s: [0.176, 0.831, 0.749] },
@@ -506,6 +585,42 @@ function LiquidNeuralCoreRig({ isMobile }: { isMobile: boolean }) {
       1 - Math.exp(-3.2 * dt)
     );
 
+    // Hero direct-drag rotational inertia
+    const { dx: dragDx, dy: dragDy } = consumeCoreDragDelta();
+    if (!sceneSignals.reducedMotion) {
+      if (sceneSignals.isDraggingCore) {
+        const rx = dragDx * 0.0085;
+        const ry = dragDy * 0.0065;
+        dragRot.current.y = THREE.MathUtils.clamp(dragRot.current.y + rx, -1.15, 1.15);
+        dragRot.current.x = THREE.MathUtils.clamp(dragRot.current.x + ry, -0.75, 0.75);
+        const safeDt = Math.max(0.008, dt);
+        dragVel.current.y = THREE.MathUtils.lerp(dragVel.current.y, rx / safeDt, 0.45);
+        dragVel.current.x = THREE.MathUtils.lerp(dragVel.current.x, ry / safeDt, 0.45);
+      } else {
+        dragRot.current.y = THREE.MathUtils.clamp(
+          dragRot.current.y + dragVel.current.y * dt,
+          -1.2,
+          1.2
+        );
+        dragRot.current.x = THREE.MathUtils.clamp(
+          dragRot.current.x + dragVel.current.x * dt,
+          -0.8,
+          0.8
+        );
+        const velDecay = Math.exp(-3.2 * dt);
+        dragVel.current.y *= velDecay;
+        dragVel.current.x *= velDecay;
+        const settleDecay = Math.exp(-1.55 * dt);
+        dragRot.current.y *= settleDecay;
+        dragRot.current.x *= settleDecay;
+      }
+    } else {
+      dragRot.current.x = 0;
+      dragRot.current.y = 0;
+      dragVel.current.x = 0;
+      dragVel.current.y = 0;
+    }
+
     if (rigRef.current) {
       rigRef.current.position.set(
         pose.x + smoothedPointer.current.x * 0.24,
@@ -513,8 +628,55 @@ function LiquidNeuralCoreRig({ isMobile }: { isMobile: boolean }) {
         pose.z
       );
       rigRef.current.scale.setScalar(pose.scale);
-      rigRef.current.rotation.y = smoothedPointer.current.x * 0.16;
-      rigRef.current.rotation.x = smoothedPointer.current.y * 0.12;
+      rigRef.current.rotation.y = smoothedPointer.current.x * 0.16 + dragRot.current.y;
+      rigRef.current.rotation.x = smoothedPointer.current.y * 0.12 + dragRot.current.x;
+    }
+
+    // Click-to-ripple energy impulse
+    if (sceneSignals.impulse.id !== lastImpulseId.current) {
+      lastImpulseId.current = sceneSignals.impulse.id;
+      if (!sceneSignals.reducedMotion) {
+        rayVec.set(sceneSignals.impulse.ndcX, sceneSignals.impulse.ndcY, 0.5);
+        rayVec.unproject(state.camera);
+        rayDir.copy(rayVec).sub(state.camera.position).normalize();
+        const distToPlane =
+          (pose.z - state.camera.position.z) /
+          (Math.abs(rayDir.z) < 0.001 ? -1 : rayDir.z);
+        rippleWorldOrigin
+          .copy(state.camera.position)
+          .addScaledVector(rayDir, Math.max(1, distToPlane));
+        rippleActive.current = true;
+        rippleProgress.current = 0;
+      }
+    }
+
+    let impStrength = 0;
+    let impRadius = 0;
+    if (rippleActive.current) {
+      rippleProgress.current += dt / 0.95;
+      if (rippleProgress.current >= 1) {
+        rippleActive.current = false;
+        rippleProgress.current = 0;
+      } else {
+        const p = rippleProgress.current;
+        const eased = 1 - Math.pow(1 - p, 2.4);
+        impRadius = eased * 5.2;
+        impStrength = (1 - p) * (1 - p);
+
+        if (rippleMeshRef.current && rippleMatRef.current) {
+          rippleMeshRef.current.visible = true;
+          rippleMeshRef.current.position.copy(rippleWorldOrigin);
+          rippleMatRef.current.uniforms.uProgress.value = eased;
+          rippleMatRef.current.uniforms.uOpacity.value =
+            (1 - p) * (1 - p) * 0.58 * (1 - sceneSignals.modalOpen * 0.7);
+          (rippleMatRef.current.uniforms.uColor.value as THREE.Color).copy(
+            smoothedPrimary.current
+          );
+        }
+      }
+    }
+    if (!rippleActive.current && rippleMeshRef.current) {
+      rippleMeshRef.current.visible = false;
     }
 
     if (coreMatRef.current) {
@@ -544,7 +706,8 @@ function LiquidNeuralCoreRig({ isMobile }: { isMobile: boolean }) {
     }
 
     if (ringsGroupRef.current) {
-      ringsGroupRef.current.rotation.y = t * 0.08 * theme.ringSpeedMul;
+      ringsGroupRef.current.rotation.y =
+        t * 0.08 * theme.ringSpeedMul + dragRot.current.y * 0.45;
       ringsGroupRef.current.rotation.z = smoothedRingTilt.current;
     }
     ringMatRefs.current.forEach((mat, idx) => {
@@ -566,6 +729,19 @@ function LiquidNeuralCoreRig({ isMobile }: { isMobile: boolean }) {
         smoothedPointer.current.x,
         smoothedPointer.current.y
       );
+      if (rigRef.current) {
+        localImpulse
+          .copy(rippleWorldOrigin)
+          .sub(rigRef.current.position)
+          .divideScalar(Math.max(0.25, pose.scale));
+      } else {
+        localImpulse.set(0, 0, 0);
+      }
+      (particleMatRef.current.uniforms.uImpulsePos.value as THREE.Vector3).copy(
+        localImpulse
+      );
+      particleMatRef.current.uniforms.uImpulseRadius.value = impRadius;
+      particleMatRef.current.uniforms.uImpulseStrength.value = impStrength;
       (particleMatRef.current.uniforms.uPrimary.value as THREE.Color).copy(
         smoothedPrimary.current
       );
@@ -606,7 +782,8 @@ function LiquidNeuralCoreRig({ isMobile }: { isMobile: boolean }) {
   });
 
   return (
-    <group ref={rigRef} position={[2.15, -0.12, 0]}>
+    <>
+      <group ref={rigRef} position={[2.15, -0.12, 0]}>
       <mesh position={[0.2, -0.1, -1.5]}>
         <planeGeometry args={[5.4, 5.4]} />
         <shaderMaterial
@@ -748,6 +925,21 @@ function LiquidNeuralCoreRig({ isMobile }: { isMobile: boolean }) {
         />
       </mesh>
     </group>
+
+      {/* World-space click-to-ripple energy impulse wave */}
+      <mesh ref={rippleMeshRef} visible={false}>
+        <planeGeometry args={[5.8, 5.8]} />
+        <shaderMaterial
+          ref={rippleMatRef}
+          vertexShader={RIPPLE_VERTEX}
+          fragmentShader={RIPPLE_FRAGMENT}
+          uniforms={rippleUniforms}
+          transparent
+          depthWrite={false}
+          blending={THREE.AdditiveBlending}
+        />
+      </mesh>
+    </>
   );
 }
 

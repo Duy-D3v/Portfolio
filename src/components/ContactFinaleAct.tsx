@@ -14,6 +14,7 @@ import type { PortfolioDictionary } from "@/data/portfolio";
 import { GitHubIcon } from "@/components/icons/GitHubIcon";
 import { MagneticButton } from "@/components/ui/MagneticButton";
 import { SpotlightCard } from "@/components/ui/SpotlightCard";
+import { ScrambleText } from "@/components/ui/ScrambleText";
 
 interface ContactFinaleActProps {
   section: PortfolioDictionary["contactFinale"];
@@ -29,6 +30,7 @@ export function ContactFinaleAct({ section, onNotify }: ContactFinaleActProps) {
 
     try {
       await navigator.clipboard.writeText(value);
+      window.dispatchEvent(new CustomEvent("portfolio:cursor-copied"));
       setCopiedField(field);
       onNotify(toastMsg);
       window.setTimeout(() => {
@@ -43,6 +45,7 @@ export function ContactFinaleAct({ section, onNotify }: ContactFinaleActProps) {
       ta.select();
       try {
         document.execCommand("copy");
+        window.dispatchEvent(new CustomEvent("portfolio:cursor-copied"));
         setCopiedField(field);
         onNotify(toastMsg);
         window.setTimeout(() => {
@@ -86,13 +89,14 @@ export function ContactFinaleAct({ section, onNotify }: ContactFinaleActProps) {
             className="alabaster-cta inline-flex min-h-[48px] items-center gap-2 rounded-full px-7 text-sm font-semibold"
           >
             <Download className="h-4 w-4" aria-hidden="true" />
-            <span>{section.cvLabel}</span>
+            <ScrambleText text={section.cvLabel} />
           </MagneticButton>
         </div>
 
         <div className="mt-8 grid grid-cols-1 gap-3 text-left sm:grid-cols-2">
           <button
             type="button"
+            data-cursor="copy"
             onClick={() => handleCopy("email", section.email)}
             className="obsidian-pill flex min-h-[60px] cursor-pointer items-center justify-between gap-3 rounded-2xl px-4 py-3 transition-colors hover:border-[#2dd4bf]/45 hover:bg-white/[0.07]"
           >
@@ -126,6 +130,7 @@ export function ContactFinaleAct({ section, onNotify }: ContactFinaleActProps) {
 
           <button
             type="button"
+            data-cursor="copy"
             onClick={() => handleCopy("phone", section.phone)}
             className="obsidian-pill flex min-h-[60px] cursor-pointer items-center justify-between gap-3 rounded-2xl px-4 py-3 transition-colors hover:border-[#2dd4bf]/45 hover:bg-white/[0.07]"
           >
@@ -161,6 +166,7 @@ export function ContactFinaleAct({ section, onNotify }: ContactFinaleActProps) {
             href={section.githubUrl}
             target="_blank"
             rel="noopener noreferrer"
+            data-cursor="live"
             className="obsidian-pill flex min-h-[60px] items-center justify-between gap-3 rounded-2xl px-4 py-3 transition-colors hover:border-[#2dd4bf]/45 hover:bg-white/[0.07]"
           >
             <div className="flex min-w-0 items-center gap-3">

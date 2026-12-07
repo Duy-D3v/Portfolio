@@ -12,7 +12,7 @@ export function ToastBanner({ message }: ToastBannerProps) {
     <div
       aria-live="polite"
       role="status"
-      className="pointer-events-none fixed inset-x-0 bottom-6 z-50 flex justify-center px-4"
+      className="pointer-events-none fixed inset-x-0 bottom-6 z-[10005] flex justify-center px-4"
     >
       <AnimatePresence>
         {message && (

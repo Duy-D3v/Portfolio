@@ -1,13 +1,16 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Download } from "lucide-react";
+import { motion } from "framer-motion";
+import { Download, Search } from "lucide-react";
 import type {
   Locale,
   PortfolioDictionary,
   SectionThemeKey,
 } from "@/data/portfolio";
+import { useIsApplePlatform } from "@/lib/useMediaQuery";
 import { MagneticButton } from "@/components/ui/MagneticButton";
+import { ScrambleText } from "@/components/ui/ScrambleText";
 
 interface FloatingNavProps {
   content: PortfolioDictionary["nav"];
@@ -15,6 +18,7 @@ interface FloatingNavProps {
   activeTheme: SectionThemeKey;
   onLocaleChange: (next: Locale) => void;
   onNavigateHash: (hash: string) => void;
+  onOpenPalette: () => void;
 }
 
 const PROGRESS_BAR_GRADIENTS: Record<SectionThemeKey, string> = {
@@ -33,9 +37,11 @@ export function FloatingNav({
   activeTheme,
   onLocaleChange,
   onNavigateHash,
+  onOpenPalette,
 }: FloatingNavProps) {
   const [scrolled, setScrolled] = useState(false);
   const progressBarRef = useRef<HTMLDivElement>(null);
+  const isApple = useIsApplePlatform();
 
   useEffect(() => {
     const syncHeader = () => {
@@ -114,19 +120,41 @@ export function FloatingNav({
                   e.preventDefault();
                   onNavigateHash(item.href);
                 }}
-                className={`flex min-h-[38px] items-center rounded-full px-3.5 text-[13px] font-medium transition-colors ${
+                className={`font-mono-tech relative flex min-h-[38px] items-center rounded-full px-3.5 text-[12px] font-medium tracking-wide transition-colors ${
                   isActive
-                    ? "bg-white/[0.11] text-[#f8fafc]"
-                    : "text-[#cbd5e1] hover:bg-white/[0.06] hover:text-[#f8fafc]"
+                    ? "text-[#f8fafc]"
+                    : "text-[#cbd5e1] hover:text-[#f8fafc]"
                 }`}
               >
-                {item.label}
+                {isActive && (
+                  <motion.span
+                    layoutId="nav-active-pill"
+                    transition={{ type: "spring", stiffness: 380, damping: 30 }}
+                    className="absolute inset-0 rounded-full border border-white/14 bg-white/[0.11] shadow-[0_0_16px_rgba(45,212,191,0.14)]"
+                  />
+                )}
+                <ScrambleText text={item.label} className="relative z-10" />
               </a>
             );
           })}
         </div>
 
         <div className="flex shrink-0 items-center gap-2">
+          <button
+            type="button"
+            onClick={onOpenPalette}
+            aria-label={
+              locale === "vi" ? "Mở bảng lệnh nhanh" : "Open command palette"
+            }
+            data-testid="nav-palette-trigger"
+            className="obsidian-pill flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-full px-2.5 text-xs font-medium text-[#cbd5e1] transition-colors hover:border-[#2dd4bf]/45 hover:text-[#f8fafc] sm:px-3"
+          >
+            <Search className="h-3.5 w-3.5 text-[#2dd4bf]" aria-hidden="true" />
+            <kbd className="font-mono-tech hidden text-[11px] font-semibold tracking-wider text-[#e2e8f0] sm:inline">
+              {isApple ? "⌘K" : "Ctrl K"}
+            </kbd>
+          </button>
+
           <div
             role="group"
             aria-label="Language switcher"
@@ -167,7 +195,7 @@ export function FloatingNav({
             className="alabaster-cta flex min-h-[44px] items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold sm:px-4 sm:text-[13px]"
           >
             <Download className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            <span>{content.downloadCv}</span>
+            <ScrambleText text={content.downloadCv} />
           </MagneticButton>
         </div>
       </nav>

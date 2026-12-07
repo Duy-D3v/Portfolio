@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { motion } from "framer-motion";
 import {
   ArrowUpRight,
   Bot,
@@ -111,13 +112,20 @@ export function SkillsAct({ section, onOpenProject }: SkillsActProps) {
               type="button"
               onClick={() => setFilter(item.key)}
               aria-pressed={active}
-              className={`min-h-[44px] cursor-pointer rounded-full border px-4 text-xs font-medium transition-all sm:text-sm ${
+              className={`relative min-h-[44px] cursor-pointer rounded-full border px-4 text-xs font-medium transition-colors sm:text-sm ${
                 active
-                  ? "border-[#2dd4bf]/60 bg-[#2dd4bf]/15 text-[#f8fafc] shadow-[0_0_20px_rgba(45,212,191,0.2)]"
+                  ? "border-transparent text-[#f8fafc]"
                   : "border-white/10 bg-[#0a0f1c]/70 text-[#94a3b8] hover:border-white/25 hover:text-[#f8fafc]"
               }`}
             >
-              {item.label}
+              {active && (
+                <motion.span
+                  layoutId="skills-filter-pill"
+                  transition={{ type: "spring", stiffness: 380, damping: 30 }}
+                  className="absolute inset-0 rounded-full border border-[#2dd4bf]/60 bg-[#2dd4bf]/16 shadow-[0_0_20px_rgba(45,212,191,0.2)]"
+                />
+              )}
+              <span className="relative z-10">{item.label}</span>
             </button>
           );
         })}
@@ -148,6 +156,7 @@ export function SkillsAct({ section, onOpenProject }: SkillsActProps) {
         {/* Featured Multi-Agent & MCP Orchestration Loop Terminal Card */}
         <SpotlightCard
           accentColor="rgba(45, 212, 191, 0.42)"
+          data-sandbox="true"
           className="flex flex-col justify-between p-6 sm:p-7 lg:col-span-5"
         >
           <div>
@@ -229,6 +238,7 @@ export function SkillsAct({ section, onOpenProject }: SkillsActProps) {
               <SpotlightCard
                 key={group.id}
                 accentColor={`${group.accentHex}55`}
+                data-sandbox="true"
                 tabIndex={0}
                 onMouseEnter={() => setSkillAccentIndex(group.accentIndex)}
                 onMouseLeave={() => setSkillAccentIndex(0)}
