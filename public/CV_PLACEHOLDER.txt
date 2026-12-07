@@ -1,0 +1,8 @@
+CV PDF Placeholder — portfolio.duydev.cloud
+============================================
+
+Place the exported resume file at:
+  public/DangHoangAnhDuy_CV.pdf
+
+Once added, all "Tải CV (PDF)" / "Download CV (PDF)" buttons across the
+navbar, hero, and Spatial Contact Dock will serve /DangHoangAnhDuy_CV.pdf directly.
