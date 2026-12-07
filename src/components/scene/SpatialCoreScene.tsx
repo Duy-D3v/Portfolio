@@ -29,7 +29,6 @@ const LIQUID_CORE_VERTEX = /* glsl */ `
     float disp = curlLiquid(position, uTime);
     vec3 displaced = position + normal * disp;
 
-    // Finite-difference analytical normal perturbation for silky liquid reflections
     float eps = 0.04;
     vec3 refAxis = abs(normal.y) > 0.9 ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 1.0, 0.0);
     vec3 tA = normalize(cross(normal, refAxis));
@@ -53,8 +52,8 @@ const LIQUID_CORE_VERTEX = /* glsl */ `
 const LIQUID_CORE_FRAGMENT = /* glsl */ `
   uniform float uTime;
   uniform float uGlobalOpacity;
-  uniform vec3 uPrimaryTeal;
-  uniform vec3 uAccentAmber;
+  uniform vec3 uPrimary;
+  uniform vec3 uSecondary;
 
   varying vec3 vNormalView;
   varying vec3 vViewPos;
@@ -66,41 +65,35 @@ const LIQUID_CORE_FRAGMENT = /* glsl */ `
     vec3 V = normalize(vViewPos);
     float ndotv = clamp(dot(N, V), 0.0, 1.0);
 
-    // Velvety Fresnel rim + deep obsidian-blue translucent interior
-    float fresnelRim = pow(1.0 - ndotv, 2.7);
+    float fresnelRim = pow(1.0 - ndotv, 2.65);
     float midSheen = pow(1.0 - ndotv, 1.45);
-    float coreDepth = pow(ndotv, 1.9);
+    float coreDepth = pow(ndotv, 1.85);
 
-    vec3 obsidianInterior = vec3(0.022, 0.048, 0.115);
-    vec3 deepCyanGlass = vec3(0.055, 0.165, 0.285);
+    vec3 obsidianInterior = vec3(0.022, 0.042, 0.105);
+    vec3 tintedGlass = mix(obsidianInterior, uPrimary * 0.28, 0.55);
 
-    // Warm golden-amber inner core luminescence off-center
-    vec3 amberAxis = normalize(vec3(-0.32, 0.28, 0.68));
-    float amberFocus = pow(max(dot(normalize(vLocalPos), amberAxis), 0.0), 3.6);
+    vec3 coreAxis = normalize(vec3(-0.32, 0.28, 0.68));
+    float coreFocus = pow(max(dot(normalize(vLocalPos), coreAxis), 0.0), 3.4);
     float wavePulse = 0.88 + 0.12 * sin(uTime * 0.95 + vRipple * 18.0);
 
-    // Specular optical studio highlight
     vec3 keyLight = normalize(vec3(-0.48, 0.65, 0.62));
     vec3 H = normalize(keyLight + V);
     float specular = pow(max(dot(N, H), 0.0), 48.0);
 
-    vec3 color = mix(obsidianInterior, deepCyanGlass, midSheen * 0.68 + 0.15);
-    color += uAccentAmber * amberFocus * coreDepth * 0.62 * wavePulse;
-    color += uPrimaryTeal * fresnelRim * (1.18 + vRipple * 3.5);
-    color += uAccentAmber * fresnelRim * smoothstep(-0.2, 0.85, -N.x) * 0.28;
-    color += vec3(0.95, 0.98, 1.0) * specular * 0.42;
+    vec3 color = mix(obsidianInterior, tintedGlass, midSheen * 0.72 + 0.15);
+    color += uSecondary * coreFocus * coreDepth * 0.65 * wavePulse;
+    color += uPrimary * fresnelRim * (1.22 + vRipple * 3.5);
+    color += uSecondary * fresnelRim * smoothstep(-0.2, 0.85, -N.x) * 0.34;
+    color += vec3(0.96, 0.98, 1.0) * specular * 0.42;
 
-    float alpha = clamp((0.36 + midSheen * 0.34 + fresnelRim * 0.62) * uGlobalOpacity, 0.0, 0.94);
+    float alpha = clamp((0.36 + midSheen * 0.34 + fresnelRim * 0.64) * uGlobalOpacity, 0.0, 0.94);
     gl_FragColor = vec4(color, alpha);
   }
 `;
 
 const ORBIT_RING_VERTEX = /* glsl */ `
   varying vec3 vLocalPos;
-  varying vec2 vUv;
-
   void main() {
-    vUv = uv;
     vLocalPos = position;
     gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
   }
@@ -121,13 +114,11 @@ const ORBIT_RING_FRAGMENT = /* glsl */ `
   void main() {
     float r = length(vLocalPos.xy);
     float radialNorm = clamp((r - uInnerR) / max(0.0001, uOuterR - uInnerR), 0.0, 1.0);
-    // Razor-thin Gaussian cross-section
     float radialGlow = exp(-pow((radialNorm - 0.5) * 3.2, 2.0));
 
     float angle = atan(vLocalPos.y, vLocalPos.x);
     float arcPhase = fract((angle / 6.2831853) - uTime * uSpeed + uPhase);
 
-    // Smooth single-arc fade dissolving into space
     float arcAlpha = smoothstep(0.05, 0.62, arcPhase) * smoothstep(1.0, 0.82, arcPhase);
     float subtleBase = 0.08 + 0.92 * pow(arcAlpha, 1.35);
 
@@ -137,10 +128,10 @@ const ORBIT_RING_FRAGMENT = /* glsl */ `
       dashMask = 0.35 + 0.65 * ticks;
     }
 
-    vec3 highlight = mix(uColor, vec3(0.96, 0.98, 1.0), pow(arcAlpha, 4.0) * 0.55);
+    vec3 highlight = mix(uColor, vec3(0.97, 0.98, 1.0), pow(arcAlpha, 4.0) * 0.55);
     float alpha = radialGlow * subtleBase * dashMask * uOpacity;
 
-    gl_FragColor = vec4(highlight * (1.1 + arcAlpha * 0.45), clamp(alpha, 0.0, 0.92));
+    gl_FragColor = vec4(highlight * (1.12 + arcAlpha * 0.45), clamp(alpha, 0.0, 0.92));
   }
 `;
 
@@ -160,7 +151,7 @@ const AURA_FRAGMENT = /* glsl */ `
   void main() {
     vec2 c = vUv * 2.0 - 1.0;
     float d = length(c);
-    float glow = exp(-d * d * 3.6) * smoothstep(1.0, 0.18, d);
+    float glow = exp(-d * d * 3.5) * smoothstep(1.0, 0.18, d);
     gl_FragColor = vec4(uColor, glow * uOpacity);
   }
 `;
@@ -178,58 +169,93 @@ const PROTECTIVE_SHELL_FRAGMENT = /* glsl */ `
     float ndotv = clamp(dot(N, V), 0.0, 1.0);
     float fresnel = pow(1.0 - ndotv, 3.0);
     float band = 0.5 + 0.5 * sin(vLocalPos.y * 4.5 - uTime * 1.8);
-    vec3 col = mix(vec3(0.22, 0.74, 0.97), vec3(0.55, 0.52, 0.98), band);
-    float alpha = (0.03 + fresnel * 0.52) * uOpacity;
+    vec3 col = mix(vec3(0.65, 0.54, 0.98), vec3(0.95, 0.45, 0.72), band);
+    float alpha = (0.04 + fresnel * 0.56) * uOpacity;
     gl_FragColor = vec4(col, alpha);
   }
 `;
 
-const PARTICLE_VERTEX = /* glsl */ `
+/* Cursor-reactive magnetic particle shell shader */
+const MAGNETIC_PARTICLE_VERTEX = /* glsl */ `
   uniform float uTime;
   uniform float uPixelRatio;
+  uniform vec2 uPointer;
+
   attribute float aScale;
   attribute float aPhase;
+
   varying float vAlpha;
-  varying float vWarm;
+  varying float vMix;
+  varying float vMag;
 
   void main() {
-    vWarm = step(0.68, fract(aPhase * 5.37));
-    float angle = uTime * (0.06 + aPhase * 0.06);
+    vMix = fract(aPhase * 5.37);
+    float angle = uTime * (0.08 + aPhase * 0.07);
     float s = sin(angle);
     float c = cos(angle);
 
     vec3 p = position;
-    vec3 rotated = vec3(p.x * c - p.z * s, p.y + sin(uTime * 0.5 + aPhase * 6.283) * 0.08, p.x * s + p.z * c);
+    vec3 orbited = vec3(
+      p.x * c - p.z * s,
+      p.y + sin(uTime * 0.65 + aPhase * 6.283) * 0.09,
+      p.x * s + p.z * c
+    );
 
-    vec4 mvPos = modelViewMatrix * vec4(rotated, 1.0);
+    // Magnetic cursor field pull in XY space
+    vec2 pointerTarget = uPointer * 2.2;
+    vec2 toCursor = pointerTarget - orbited.xy;
+    float dist = length(toCursor);
+    float pull = exp(-dist * 0.85) * 0.42;
+    orbited.xy += normalize(toCursor + vec2(0.0001)) * pull;
+    orbited.z += pull * 0.55;
+
+    vMag = clamp(pull * 2.4, 0.0, 1.0);
+
+    vec4 mvPos = modelViewMatrix * vec4(orbited, 1.0);
     gl_Position = projectionMatrix * mvPos;
-    gl_PointSize = aScale * uPixelRatio * (18.0 / max(1.8, -mvPos.z));
-    vAlpha = 0.35 + 0.45 * sin(uTime * 1.1 + aPhase * 6.283);
+    gl_PointSize = (aScale + vMag * 0.85) * uPixelRatio * (19.0 / max(1.8, -mvPos.z));
+    vAlpha = 0.35 + 0.42 * sin(uTime * 1.2 + aPhase * 6.283) + vMag * 0.35;
   }
 `;
 
-const PARTICLE_FRAGMENT = /* glsl */ `
+const MAGNETIC_PARTICLE_FRAGMENT = /* glsl */ `
   uniform float uGlobalOpacity;
+  uniform vec3 uPrimary;
+  uniform vec3 uSecondary;
+
   varying float vAlpha;
-  varying float vWarm;
+  varying float vMix;
+  varying float vMag;
 
   void main() {
     vec2 uv = gl_PointCoord - 0.5;
     float d = length(uv);
     if (d > 0.5) discard;
-    float soft = smoothstep(0.5, 0.06, d);
-    vec3 teal = vec3(0.22, 0.78, 0.92);
-    vec3 amber = vec3(0.98, 0.75, 0.16);
-    vec3 col = mix(teal, amber, vWarm);
+    float soft = smoothstep(0.5, 0.05, d);
+    vec3 col = mix(uPrimary, uSecondary, step(0.62, vMix));
+    col = mix(col, vec3(0.98, 0.99, 1.0), vMag * 0.45);
     gl_FragColor = vec4(col, soft * vAlpha * uGlobalOpacity);
   }
 `;
 
 /* -------------------------------------------------------------------------- */
-/*                         HELPERS & CHOREOGRAPHY                             */
+/*                    SECTION THEMES, PARTICLES & POSES                       */
 /* -------------------------------------------------------------------------- */
 
-function buildOrbitalParticles(count: number) {
+const SECTION_THEMES: Record<
+  number,
+  { primary: [number, number, number]; secondary: [number, number, number]; ringSpeedMul: number; ringTilt: number }
+> = {
+  0: { primary: [0.176, 0.831, 0.749], secondary: [0.984, 0.749, 0.141], ringSpeedMul: 1.0, ringTilt: 0.0 },   // Hero: Teal + Amber
+  1: { primary: [0.961, 0.620, 0.043], secondary: [0.204, 0.827, 0.600], ringSpeedMul: 1.35, ringTilt: 0.25 },  // Merchant: Amber + Emerald
+  2: { primary: [0.220, 0.741, 0.973], secondary: [0.376, 0.647, 0.980], ringSpeedMul: 1.15, ringTilt: -0.25 }, // Studio: Sky Cyan + Steel
+  3: { primary: [0.655, 0.545, 0.980], secondary: [0.957, 0.447, 0.714], ringSpeedMul: 0.95, ringTilt: 0.4 },   // DanDan: Violet + Magenta
+  4: { primary: [0.176, 0.831, 0.749], secondary: [0.220, 0.741, 0.973], ringSpeedMul: 1.1, ringTilt: 0.15 },   // Skills: Teal Matrix
+  5: { primary: [0.984, 0.749, 0.141], secondary: [0.376, 0.647, 0.980], ringSpeedMul: 0.75, ringTilt: -0.15 }, // Credentials: Champagne + Sapphire
+  6: { primary: [0.176, 0.831, 0.749], secondary: [0.984, 0.749, 0.141], ringSpeedMul: 0.8, ringTilt: 0.0 },    // Contact: Calm Teal + Amber
+};
+
+function buildMagneticShellParticles(count: number) {
   const positions = new Float32Array(count * 3);
   const scales = new Float32Array(count);
   const phases = new Float32Array(count);
@@ -239,14 +265,15 @@ function buildOrbitalParticles(count: number) {
     const r2 = ((Math.sin(i * 78.233) * 43758.5453) % 1 + 1) % 1;
     const r3 = ((Math.sin(i * 39.425) * 43758.5453) % 1 + 1) % 1;
 
+    // Spherical Fibonacci-like shell at r ∈ [1.66, 2.28]
     const theta = r1 * Math.PI * 2;
-    const radius = 1.75 + r2 * 1.25;
-    const y = (r3 - 0.5) * 1.9;
+    const phi = Math.acos(2 * r2 - 1);
+    const radius = 1.66 + r3 * 0.62;
 
-    positions[i * 3] = Math.cos(theta) * radius;
-    positions[i * 3 + 1] = y;
-    positions[i * 3 + 2] = Math.sin(theta) * radius;
-    scales[i] = 0.9 + r1 * 1.4;
+    positions[i * 3] = radius * Math.sin(phi) * Math.cos(theta);
+    positions[i * 3 + 1] = radius * Math.cos(phi);
+    positions[i * 3 + 2] = radius * Math.sin(phi) * Math.sin(theta);
+    scales[i] = 0.85 + r1 * 1.45;
     phases[i] = r2;
   }
 
@@ -267,13 +294,13 @@ interface ChoreographyPose {
 }
 
 const CHOREOGRAPHY: ChoreographyPose[] = [
-  { t: 0.0, x: 2.15, y: -0.15, z: 0.0, scale: 0.98, opacity: 1.0 },   // Act 1: Hero (right side, below navbar)
-  { t: 0.23, x: 2.25, y: 0.0, z: 0.0, scale: 0.94, opacity: 0.94 },    // Act 2.1: Merchant AI Copilot (card left -> orb right)
-  { t: 0.37, x: -2.25, y: 0.0, z: 0.0, scale: 0.94, opacity: 0.94 },   // Act 2.2: DuyDev Studio (card right -> orb left)
-  { t: 0.53, x: 2.25, y: -0.05, z: 0.0, scale: 0.94, opacity: 0.94 },  // Act 2.3: DanDan (card left -> orb right)
-  { t: 0.70, x: 2.75, y: -1.15, z: -1.2, scale: 0.68, opacity: 0.35 }, // Act 3: Skills (calm corner ambient)
-  { t: 0.85, x: -2.7, y: -1.15, z: -1.3, scale: 0.66, opacity: 0.35 }, // Act 4: Credentials (calm opposite corner)
-  { t: 1.0, x: 2.45, y: -1.1, z: -1.1, scale: 0.68, opacity: 0.36 },   // Act 5: Contact (calm horizon corner)
+  { t: 0.0, x: 2.15, y: -0.12, z: 0.0, scale: 0.96, opacity: 1.0 },
+  { t: 0.22, x: 2.35, y: 0.1, z: -0.5, scale: 0.82, opacity: 0.46 },
+  { t: 0.36, x: -2.35, y: 0.1, z: -0.5, scale: 0.82, opacity: 0.46 },
+  { t: 0.50, x: 2.35, y: 0.05, z: -0.5, scale: 0.84, opacity: 0.48 },
+  { t: 0.68, x: 2.75, y: -1.1, z: -1.2, scale: 0.66, opacity: 0.34 },
+  { t: 0.84, x: -2.7, y: -1.1, z: -1.25, scale: 0.65, opacity: 0.34 },
+  { t: 1.0, x: 2.45, y: -1.05, z: -1.1, scale: 0.66, opacity: 0.34 },
 ];
 
 function samplePose(scroll: number, isMobile: boolean) {
@@ -291,13 +318,12 @@ function samplePose(scroll: number, isMobile: boolean) {
   const k = raw * raw * (3 - 2 * raw);
 
   if (isMobile) {
-    // On mobile, stay tucked low-right & restrained so foreground text stays crystal clear
     return {
       x: 0.72,
       y: -1.75,
-      z: -1.1,
-      scale: 0.56,
-      opacity: THREE.MathUtils.lerp(0.46, 0.28, scroll),
+      z: -1.2,
+      scale: 0.54,
+      opacity: THREE.MathUtils.lerp(0.44, 0.26, scroll),
     };
   }
 
@@ -314,14 +340,6 @@ function bandWeight(val: number, center: number, halfWidth: number): number {
   const d = Math.abs(val - center) / halfWidth;
   return d >= 1 ? 0 : 1 - d * d * (3 - 2 * d);
 }
-
-const SKILL_TINTS: Record<number, { teal: [number, number, number]; amber: [number, number, number] }> = {
-  0: { teal: [0.176, 0.831, 0.749], amber: [0.984, 0.749, 0.141] }, // #2dd4bf + #fbbf24
-  1: { teal: [0.220, 0.741, 0.973], amber: [0.984, 0.749, 0.141] }, // AI Agent: cyan-sky + amber
-  2: { teal: [0.176, 0.831, 0.749], amber: [0.961, 0.620, 0.043] }, // Core Langs: teal + gold
-  3: { teal: [0.320, 0.820, 0.990], amber: [0.220, 0.741, 0.973] }, // Infra/Docker: cool ice cyan
-  4: { teal: [0.480, 0.760, 0.980], amber: [0.984, 0.749, 0.141] }, // Tools: sky + amber
-};
 
 /* -------------------------------------------------------------------------- */
 /*                           R3F SCENE COMPONENT                              */
@@ -340,27 +358,28 @@ function LiquidNeuralCoreRig({ isMobile }: { isMobile: boolean }) {
   const studioMatRefs = useRef<(THREE.ShaderMaterial | null)[]>([]);
   const shieldMatRef = useRef<THREE.ShaderMaterial>(null);
   const particleMatRef = useRef<THREE.ShaderMaterial>(null);
-  const auraCyanMatRef = useRef<THREE.ShaderMaterial>(null);
-  const auraAmberMatRef = useRef<THREE.ShaderMaterial>(null);
+  const auraPrimaryMatRef = useRef<THREE.ShaderMaterial>(null);
+  const auraSecondaryMatRef = useRef<THREE.ShaderMaterial>(null);
 
   const smoothedScroll = useRef(0);
   const smoothedPointer = useRef({ x: 0, y: 0 });
   const smoothedOpacity = useRef(1);
-  const smoothedTeal = useRef(new THREE.Color(0.176, 0.831, 0.749));
-  const smoothedAmber = useRef(new THREE.Color(0.984, 0.749, 0.141));
-  const targetTeal = useMemo(() => new THREE.Color(), []);
-  const targetAmber = useMemo(() => new THREE.Color(), []);
+  const smoothedRingTilt = useRef(0);
+  const smoothedPrimary = useRef(new THREE.Color(0.176, 0.831, 0.749));
+  const smoothedSecondary = useRef(new THREE.Color(0.984, 0.749, 0.141));
+  const targetPrimary = useMemo(() => new THREE.Color(), []);
+  const targetSecondary = useMemo(() => new THREE.Color(), []);
 
   const particlesGeo = useMemo(
-    () => buildOrbitalParticles(isMobile ? 42 : 82),
+    () => buildMagneticShellParticles(isMobile ? 64 : 136),
     [isMobile]
   );
 
   const ringSpecs = useMemo(
     () => [
-      { inner: 1.84, outer: 1.872, rot: [1.12, 0.34, 0.18] as const, speed: 0.085, phase: 0.12, color: "#2dd4bf" },
-      { inner: 2.12, outer: 2.148, rot: [0.68, -0.52, -0.35] as const, speed: -0.068, phase: 0.47, color: "#fbbf24" },
-      { inner: 2.38, outer: 2.404, rot: [1.44, 0.18, 0.62] as const, speed: 0.055, phase: 0.81, color: "#38bdf8" },
+      { inner: 1.84, outer: 1.872, rot: [1.12, 0.34, 0.18] as const, speed: 0.085, phase: 0.12 },
+      { inner: 2.12, outer: 2.148, rot: [0.68, -0.52, -0.35] as const, speed: -0.068, phase: 0.47 },
+      { inner: 2.38, outer: 2.404, rot: [1.44, 0.18, 0.62] as const, speed: 0.055, phase: 0.81 },
     ],
     []
   );
@@ -369,13 +388,13 @@ function LiquidNeuralCoreRig({ isMobile }: { isMobile: boolean }) {
     () => ({
       uTime: { value: 0 },
       uGlobalOpacity: { value: 1 },
-      uPrimaryTeal: { value: new THREE.Color("#2dd4bf") },
-      uAccentAmber: { value: new THREE.Color("#fbbf24") },
+      uPrimary: { value: new THREE.Color("#2dd4bf") },
+      uSecondary: { value: new THREE.Color("#fbbf24") },
     }),
     []
   );
 
-  const auraCyanUniforms = useMemo(
+  const auraPrimaryUniforms = useMemo(
     () => ({
       uColor: { value: new THREE.Color("#2dd4bf") },
       uOpacity: { value: 0.16 },
@@ -383,7 +402,7 @@ function LiquidNeuralCoreRig({ isMobile }: { isMobile: boolean }) {
     []
   );
 
-  const auraAmberUniforms = useMemo(
+  const auraSecondaryUniforms = useMemo(
     () => ({
       uColor: { value: new THREE.Color("#f59e0b") },
       uOpacity: { value: 0.12 },
@@ -419,7 +438,10 @@ function LiquidNeuralCoreRig({ isMobile }: { isMobile: boolean }) {
       uPixelRatio: {
         value: typeof window !== "undefined" ? Math.min(window.devicePixelRatio, 1.5) : 1,
       },
+      uPointer: { value: new THREE.Vector2(0, 0) },
       uGlobalOpacity: { value: 1 },
+      uPrimary: { value: new THREE.Color("#2dd4bf") },
+      uSecondary: { value: new THREE.Color("#fbbf24") },
     }),
     []
   );
@@ -438,12 +460,12 @@ function LiquidNeuralCoreRig({ isMobile }: { isMobile: boolean }) {
     smoothedPointer.current.x = THREE.MathUtils.lerp(
       smoothedPointer.current.x,
       sceneSignals.pointerX,
-      1 - Math.exp(-4.5 * dt)
+      1 - Math.exp(-5.2 * dt)
     );
     smoothedPointer.current.y = THREE.MathUtils.lerp(
       smoothedPointer.current.y,
       sceneSignals.pointerY,
-      1 - Math.exp(-4.5 * dt)
+      1 - Math.exp(-5.2 * dt)
     );
 
     const scroll = smoothedScroll.current;
@@ -458,12 +480,31 @@ function LiquidNeuralCoreRig({ isMobile }: { isMobile: boolean }) {
       1 - Math.exp(-4.5 * dt)
     );
 
-    // Skill hover tint interpolation
-    const pal = SKILL_TINTS[sceneSignals.skillAccentIndex] ?? SKILL_TINTS[0];
-    targetTeal.setRGB(pal.teal[0], pal.teal[1], pal.teal[2]);
-    targetAmber.setRGB(pal.amber[0], pal.amber[1], pal.amber[2]);
-    smoothedTeal.current.lerp(targetTeal, 1 - Math.exp(-4.0 * dt));
-    smoothedAmber.current.lerp(targetAmber, 1 - Math.exp(-4.0 * dt));
+    const theme =
+      SECTION_THEMES[sceneSignals.sectionThemeIndex] ?? SECTION_THEMES[0];
+    // Allow hovered skill pillar to override theme temporarily
+    if (sceneSignals.skillAccentIndex > 0) {
+      const skillMap: Record<number, { p: [number, number, number]; s: [number, number, number] }> = {
+        1: { p: [0.176, 0.831, 0.749], s: [0.220, 0.741, 0.973] },
+        2: { p: [0.984, 0.749, 0.141], s: [0.176, 0.831, 0.749] },
+        3: { p: [0.220, 0.741, 0.973], s: [0.376, 0.647, 0.980] },
+        4: { p: [0.655, 0.545, 0.980], s: [0.957, 0.447, 0.714] },
+      };
+      const sk = skillMap[sceneSignals.skillAccentIndex] ?? skillMap[1];
+      targetPrimary.setRGB(sk.p[0], sk.p[1], sk.p[2]);
+      targetSecondary.setRGB(sk.s[0], sk.s[1], sk.s[2]);
+    } else {
+      targetPrimary.setRGB(theme.primary[0], theme.primary[1], theme.primary[2]);
+      targetSecondary.setRGB(theme.secondary[0], theme.secondary[1], theme.secondary[2]);
+    }
+
+    smoothedPrimary.current.lerp(targetPrimary, 1 - Math.exp(-3.6 * dt));
+    smoothedSecondary.current.lerp(targetSecondary, 1 - Math.exp(-3.6 * dt));
+    smoothedRingTilt.current = THREE.MathUtils.lerp(
+      smoothedRingTilt.current,
+      theme.ringTilt,
+      1 - Math.exp(-3.2 * dt)
+    );
 
     if (rigRef.current) {
       rigRef.current.position.set(
@@ -479,56 +520,71 @@ function LiquidNeuralCoreRig({ isMobile }: { isMobile: boolean }) {
     if (coreMatRef.current) {
       coreMatRef.current.uniforms.uTime.value = t;
       coreMatRef.current.uniforms.uGlobalOpacity.value = smoothedOpacity.current;
-      (coreMatRef.current.uniforms.uPrimaryTeal.value as THREE.Color).copy(
-        smoothedTeal.current
+      (coreMatRef.current.uniforms.uPrimary.value as THREE.Color).copy(
+        smoothedPrimary.current
       );
-      (coreMatRef.current.uniforms.uAccentAmber.value as THREE.Color).copy(
-        smoothedAmber.current
+      (coreMatRef.current.uniforms.uSecondary.value as THREE.Color).copy(
+        smoothedSecondary.current
       );
     }
 
-    if (auraCyanMatRef.current) {
-      auraCyanMatRef.current.uniforms.uOpacity.value = 0.16 * smoothedOpacity.current;
-      (auraCyanMatRef.current.uniforms.uColor.value as THREE.Color).copy(
-        smoothedTeal.current
+    if (auraPrimaryMatRef.current) {
+      auraPrimaryMatRef.current.uniforms.uOpacity.value =
+        0.16 * smoothedOpacity.current;
+      (auraPrimaryMatRef.current.uniforms.uColor.value as THREE.Color).copy(
+        smoothedPrimary.current
       );
     }
-    if (auraAmberMatRef.current) {
-      auraAmberMatRef.current.uniforms.uOpacity.value = 0.12 * smoothedOpacity.current;
-      (auraAmberMatRef.current.uniforms.uColor.value as THREE.Color).copy(
-        smoothedAmber.current
+    if (auraSecondaryMatRef.current) {
+      auraSecondaryMatRef.current.uniforms.uOpacity.value =
+        0.12 * smoothedOpacity.current;
+      (auraSecondaryMatRef.current.uniforms.uColor.value as THREE.Color).copy(
+        smoothedSecondary.current
       );
     }
 
     if (ringsGroupRef.current) {
-      ringsGroupRef.current.rotation.y = t * 0.08;
+      ringsGroupRef.current.rotation.y = t * 0.08 * theme.ringSpeedMul;
+      ringsGroupRef.current.rotation.z = smoothedRingTilt.current;
     }
     ringMatRefs.current.forEach((mat, idx) => {
       if (!mat) return;
-      mat.uniforms.uTime.value = t;
+      mat.uniforms.uTime.value = t * theme.ringSpeedMul;
       mat.uniforms.uOpacity.value = 0.78 * smoothedOpacity.current;
-      if (idx === 0) {
-        (mat.uniforms.uColor.value as THREE.Color).copy(smoothedTeal.current);
-      } else if (idx === 1) {
-        (mat.uniforms.uColor.value as THREE.Color).copy(smoothedAmber.current);
+      if (idx === 1) {
+        (mat.uniforms.uColor.value as THREE.Color).copy(smoothedSecondary.current);
+      } else {
+        (mat.uniforms.uColor.value as THREE.Color).copy(smoothedPrimary.current);
       }
     });
 
     if (particleMatRef.current) {
       particleMatRef.current.uniforms.uTime.value = t;
-      particleMatRef.current.uniforms.uGlobalOpacity.value = smoothedOpacity.current;
+      particleMatRef.current.uniforms.uGlobalOpacity.value =
+        smoothedOpacity.current;
+      (particleMatRef.current.uniforms.uPointer.value as THREE.Vector2).set(
+        smoothedPointer.current.x,
+        smoothedPointer.current.y
+      );
+      (particleMatRef.current.uniforms.uPrimary.value as THREE.Color).copy(
+        smoothedPrimary.current
+      );
+      (particleMatRef.current.uniforms.uSecondary.value as THREE.Color).copy(
+        smoothedSecondary.current
+      );
     }
 
-    // Act 2 Project Morphs
-    const p1Weight = bandWeight(scroll, 0.23, 0.08);
-    const p2Weight = bandWeight(scroll, 0.37, 0.08);
-    const p3Weight = bandWeight(scroll, 0.53, 0.09);
+    // Project morphs
+    const p1Weight = bandWeight(scroll, 0.22, 0.085);
+    const p2Weight = bandWeight(scroll, 0.36, 0.085);
+    const p3Weight = bandWeight(scroll, 0.50, 0.09);
 
     if (scannerRingRef.current && scannerMatRef.current) {
       scannerRingRef.current.visible = p1Weight > 0.01;
       scannerRingRef.current.rotation.z = t * 0.28;
       scannerMatRef.current.uniforms.uTime.value = t;
-      scannerMatRef.current.uniforms.uOpacity.value = p1Weight * 0.85 * smoothedOpacity.current;
+      scannerMatRef.current.uniforms.uOpacity.value =
+        p1Weight * 0.85 * smoothedOpacity.current;
     }
 
     if (studioHalosRef.current) {
@@ -544,20 +600,20 @@ function LiquidNeuralCoreRig({ isMobile }: { isMobile: boolean }) {
     if (shieldMeshRef.current && shieldMatRef.current) {
       shieldMeshRef.current.visible = p3Weight > 0.01;
       shieldMatRef.current.uniforms.uTime.value = t;
-      shieldMatRef.current.uniforms.uOpacity.value = p3Weight * smoothedOpacity.current;
+      shieldMatRef.current.uniforms.uOpacity.value =
+        p3Weight * smoothedOpacity.current;
     }
   });
 
   return (
-    <group ref={rigRef} position={[2.15, -0.15, 0]}>
-      {/* Restrained Volumetric Depth Auras */}
+    <group ref={rigRef} position={[2.15, -0.12, 0]}>
       <mesh position={[0.2, -0.1, -1.5]}>
         <planeGeometry args={[5.4, 5.4]} />
         <shaderMaterial
-          ref={auraCyanMatRef}
+          ref={auraPrimaryMatRef}
           vertexShader={AURA_VERTEX}
           fragmentShader={AURA_FRAGMENT}
-          uniforms={auraCyanUniforms}
+          uniforms={auraPrimaryUniforms}
           transparent
           depthWrite={false}
           blending={THREE.AdditiveBlending}
@@ -566,17 +622,16 @@ function LiquidNeuralCoreRig({ isMobile }: { isMobile: boolean }) {
       <mesh position={[-0.35, 0.3, -1.2]}>
         <planeGeometry args={[3.8, 3.8]} />
         <shaderMaterial
-          ref={auraAmberMatRef}
+          ref={auraSecondaryMatRef}
           vertexShader={AURA_VERTEX}
           fragmentShader={AURA_FRAGMENT}
-          uniforms={auraAmberUniforms}
+          uniforms={auraSecondaryUniforms}
           transparent
           depthWrite={false}
           blending={THREE.AdditiveBlending}
         />
       </mesh>
 
-      {/* Smooth Organic Liquid Neural Core Sphere */}
       <mesh>
         <sphereGeometry args={[1.48, sphereSegments, sphereSegments]} />
         <shaderMaterial
@@ -589,7 +644,6 @@ function LiquidNeuralCoreRig({ isMobile }: { isMobile: boolean }) {
         />
       </mesh>
 
-      {/* 3 Razor-Thin Luminous Orbital Rings */}
       <group ref={ringsGroupRef}>
         {ringSpecs.map((spec, idx) => (
           <mesh key={`orbit-ring-${idx}`} rotation={spec.rot}>
@@ -607,7 +661,7 @@ function LiquidNeuralCoreRig({ isMobile }: { isMobile: boolean }) {
                 uInnerR: { value: spec.inner },
                 uOuterR: { value: spec.outer },
                 uOpacity: { value: 0.78 },
-                uColor: { value: new THREE.Color(spec.color) },
+                uColor: { value: new THREE.Color("#2dd4bf") },
                 uDashed: { value: 0 },
               }}
               transparent
@@ -619,12 +673,12 @@ function LiquidNeuralCoreRig({ isMobile }: { isMobile: boolean }) {
         ))}
       </group>
 
-      {/* Sparse Orbital Micro-Particles */}
+      {/* Cursor-reactive magnetic particle shell */}
       <points geometry={particlesGeo}>
         <shaderMaterial
           ref={particleMatRef}
-          vertexShader={PARTICLE_VERTEX}
-          fragmentShader={PARTICLE_FRAGMENT}
+          vertexShader={MAGNETIC_PARTICLE_VERTEX}
+          fragmentShader={MAGNETIC_PARTICLE_FRAGMENT}
           uniforms={particleUniforms}
           transparent
           depthWrite={false}
@@ -632,12 +686,8 @@ function LiquidNeuralCoreRig({ isMobile }: { isMobile: boolean }) {
         />
       </points>
 
-      {/* Project 01 Morph: Warm Amber Precision Scanner Ring */}
-      <mesh
-        ref={scannerRingRef}
-        visible={false}
-        rotation={[1.28, -0.24, 0]}
-      >
+      {/* Project 01 Morph: Warm Amber AI Vision Scanner Ring */}
+      <mesh ref={scannerRingRef} visible={false} rotation={[1.28, -0.24, 0]}>
         <ringGeometry args={[1.72, 1.76, 160, 1]} />
         <shaderMaterial
           ref={scannerMatRef}
@@ -651,7 +701,7 @@ function LiquidNeuralCoreRig({ isMobile }: { isMobile: boolean }) {
         />
       </mesh>
 
-      {/* Project 02 Morph: Cyan Architectural Double Halo */}
+      {/* Project 02 Morph: Electric Cyan Architectural Halos */}
       <group ref={studioHalosRef} visible={false} rotation={[1.38, 0.3, 0]}>
         {[
           { inner: 1.68, outer: 1.706, speed: 0.12, phase: 0.1 },
@@ -684,7 +734,7 @@ function LiquidNeuralCoreRig({ isMobile }: { isMobile: boolean }) {
         ))}
       </group>
 
-      {/* Project 03 Morph: Smooth Violet-Cyan Protective Fresnel Shell (NO wireframe) */}
+      {/* Project 03 Morph: Smooth Violet-Magenta Protective Fresnel Shell */}
       <mesh ref={shieldMeshRef} visible={false}>
         <sphereGeometry args={[1.78, sphereSegments, sphereSegments]} />
         <shaderMaterial

@@ -1,7 +1,9 @@
 "use client";
 
-import { ArrowRight, Mail } from "lucide-react";
+import { useEffect, useState } from "react";
+import { ArrowRight, Download, Mail } from "lucide-react";
 import type { PortfolioDictionary } from "@/data/portfolio";
+import { MagneticButton } from "@/components/ui/MagneticButton";
 
 interface HeroActProps {
   hero: PortfolioDictionary["hero"];
@@ -9,12 +11,29 @@ interface HeroActProps {
 }
 
 export function HeroAct({ hero, onNavigateHash }: HeroActProps) {
+  const [saigonTime, setSaigonTime] = useState<string>("--:--:--");
+
+  useEffect(() => {
+    const formatter = new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Asia/Ho_Chi_Minh",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      hour12: false,
+    });
+    const tick = () => setSaigonTime(formatter.format(new Date()));
+    tick();
+    const timer = window.setInterval(tick, 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+
   return (
     <section
       id="top"
-      className="relative mx-auto flex min-h-[calc(100svh-5rem)] w-full max-w-6xl flex-col justify-center px-4 pt-8 pb-16 sm:px-6 sm:pt-10 sm:pb-20"
+      data-theme="hero"
+      className="relative mx-auto flex min-h-[100svh] w-full max-w-6xl flex-col justify-center px-4 pt-28 pb-14 sm:px-6 sm:pt-32 sm:pb-16"
     >
-      <div className="max-w-xl lg:max-w-[560px]">
+      <div className="max-w-xl lg:max-w-[580px]">
         <div className="inline-flex items-center gap-2.5">
           <span
             aria-hidden="true"
@@ -36,8 +55,8 @@ export function HeroAct({ hero, onNavigateHash }: HeroActProps) {
           {hero.intro}
         </p>
 
-        <div className="mt-8 flex flex-wrap items-center gap-3.5">
-          <a
+        <div className="mt-8 flex flex-wrap items-center gap-3">
+          <MagneticButton
             href="#projects"
             onClick={(e) => {
               e.preventDefault();
@@ -47,7 +66,16 @@ export function HeroAct({ hero, onNavigateHash }: HeroActProps) {
           >
             <span>{hero.primaryCta}</span>
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
-          </a>
+          </MagneticButton>
+
+          <MagneticButton
+            href="/DangHoangAnhDuy_CV.pdf"
+            download="DangHoangAnhDuy_CV.pdf"
+            className="obsidian-pill flex min-h-[48px] items-center gap-2 rounded-full px-5 text-sm font-medium text-[#f8fafc] transition-colors hover:border-[#2dd4bf]/45 hover:bg-white/[0.08]"
+          >
+            <Download className="h-4 w-4 text-[#2dd4bf]" aria-hidden="true" />
+            <span>{hero.secondaryCta}</span>
+          </MagneticButton>
 
           <a
             href="#contact"
@@ -55,11 +83,45 @@ export function HeroAct({ hero, onNavigateHash }: HeroActProps) {
               e.preventDefault();
               onNavigateHash("#contact");
             }}
-            className="obsidian-pill flex min-h-[48px] items-center gap-2 rounded-full px-5 text-sm font-medium text-[#f8fafc] transition-colors hover:border-[#2dd4bf]/40 hover:bg-white/[0.08]"
+            className="flex min-h-[44px] items-center gap-1.5 rounded-full px-3 text-sm font-medium text-[#cbd5e1] transition-colors hover:text-[#f8fafc]"
           >
-            <Mail className="h-4 w-4 text-[#2dd4bf]" aria-hidden="true" />
-            <span>{hero.secondaryCta}</span>
+            <Mail className="h-4 w-4 text-[#fbbf24]" aria-hidden="true" />
+            <span>{hero.contactCta}</span>
           </a>
+        </div>
+
+        {/* Interactive Engineer Telemetry & Live Status Strip */}
+        <div className="mt-8 space-y-3 border-t border-white/10 pt-5">
+          <div className="inline-flex flex-wrap items-center gap-2.5 rounded-full border border-emerald-400/20 bg-emerald-500/[0.08] px-3.5 py-1.5">
+            <span className="relative flex h-2 w-2" aria-hidden="true">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
+            </span>
+            <span className="text-xs font-medium text-emerald-200">
+              {hero.statusText}
+            </span>
+            <span className="font-mono-tech tabular-nums rounded-full bg-black/30 px-2 py-0.5 text-[11px] text-[#f8fafc]">
+              {saigonTime}
+            </span>
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            {hero.statPills.map((pill) => (
+              <button
+                key={pill.id}
+                type="button"
+                onClick={() => onNavigateHash(`#${pill.target}`)}
+                className="obsidian-pill group flex min-h-[44px] cursor-pointer items-center gap-2 rounded-2xl px-3.5 py-2 text-left transition-all hover:-translate-y-0.5 hover:border-[#2dd4bf]/40"
+              >
+                <span className="font-mono-tech text-[10px] uppercase tracking-wider text-[#94a3b8] group-hover:text-[#2dd4bf]">
+                  {pill.label}
+                </span>
+                <span className="font-mono-tech tabular-nums text-xs font-semibold text-[#f8fafc]">
+                  {pill.value}
+                </span>
+              </button>
+            ))}
+          </div>
         </div>
       </div>
     </section>

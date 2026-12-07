@@ -11,7 +11,7 @@
   --accent-teal: #2dd4bf;
   --accent-cyan: #38bdf8;
   --accent-amber: #fbbf24;
-  --accent-amber-deep: #f59e0b;
+  --accent-violet: #a78bfa;
 }
 
 @theme inline {
@@ -28,17 +28,22 @@ body {
   overflow-x: clip;
 }
 
-/* Deep obsidian-slate architectural depth backdrop */
+/* Deep obsidian-slate architectural depth base */
 .obsidian-atmosphere {
+  position: fixed;
+  inset: 0;
+  z-index: -3;
+  pointer-events: none;
+  background: linear-gradient(162deg, #060913 0%, #0b1120 55%, #070b17 100%);
+}
+
+/* Crossfading per-section ambient lighting washes */
+.ambient-wash {
   position: fixed;
   inset: 0;
   z-index: -2;
   pointer-events: none;
-  background:
-    radial-gradient(54% 48% at 72% 46%, rgba(45, 212, 191, 0.08) 0%, rgba(45, 212, 191, 0) 68%),
-    radial-gradient(44% 42% at 58% 52%, rgba(245, 158, 11, 0.05) 0%, rgba(245, 158, 11, 0) 70%),
-    radial-gradient(58% 54% at 16% 84%, rgba(56, 189, 248, 0.07) 0%, rgba(6, 9, 19, 0) 72%),
-    linear-gradient(160deg, #060913 0%, #0b1120 55%, #070b17 100%);
+  transition: opacity 750ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /* Subtle organic film grain */
@@ -76,7 +81,7 @@ body {
 
 /* High-contrast frosted obsidian glass (>= 7:1 text legibility) */
 .obsidian-glass {
-  background: rgba(10, 15, 28, 0.76);
+  background: rgba(10, 15, 28, 0.78);
   backdrop-filter: blur(24px) saturate(140%);
   -webkit-backdrop-filter: blur(24px) saturate(140%);
   border: 1px solid rgba(255, 255, 255, 0.12);
@@ -90,10 +95,38 @@ body {
     transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.obsidian-glass-hover:hover {
-  background: rgba(13, 20, 38, 0.84);
-  border-color: rgba(45, 212, 191, 0.28);
-  transform: translateY(-2px);
+/* Cursor-tracking spotlight card border & inner aura */
+.spotlight-card {
+  position: relative;
+  --mx: 50%;
+  --my: 50%;
+  --spotlight-color: rgba(45, 212, 191, 0.32);
+}
+
+.spotlight-card::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1px;
+  background: radial-gradient(
+    320px circle at var(--mx) var(--my),
+    var(--spotlight-color),
+    transparent 65%
+  );
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 260ms ease;
+}
+
+.spotlight-card:hover::before,
+.spotlight-card:focus-within::before {
+  opacity: 1;
 }
 
 .obsidian-pill {
@@ -118,10 +151,48 @@ body {
 
 .alabaster-cta:hover {
   background: #ffffff;
-  transform: translateY(-1px);
   box-shadow:
     0 14px 34px -8px rgba(45, 212, 191, 0.45),
     0 6px 20px -6px rgba(251, 191, 36, 0.25);
+}
+
+/* AI Vision receipt laser scan sweep */
+@keyframes scanLaser {
+  0% {
+    top: 4%;
+    opacity: 0.2;
+  }
+  15% {
+    opacity: 1;
+  }
+  50% {
+    top: 90%;
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    top: 4%;
+    opacity: 0.2;
+  }
+}
+
+.scan-laser-line {
+  animation: scanLaser 700ms ease-in-out infinite;
+}
+
+/* Holographic sheen for 3D tilt certification cards */
+.holographic-sheen {
+  background: linear-gradient(
+    115deg,
+    transparent 20%,
+    rgba(255, 255, 255, 0.08) 45%,
+    rgba(56, 189, 248, 0.12) 52%,
+    transparent 75%
+  );
+  background-size: 220% 220%;
+  transition: background-position 450ms ease, opacity 280ms ease;
 }
 
 ::selection {
@@ -154,10 +225,10 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   .obsidian-glass,
-  .obsidian-glass-hover:hover,
   .alabaster-cta,
-  .alabaster-cta:hover {
+  .ambient-wash,
+  .scan-laser-line {
     transition: none;
-    transform: none;
+    animation: none;
   }
 }

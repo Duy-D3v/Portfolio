@@ -1,7 +1,19 @@
 export type Locale = "vi" | "en";
 
+export type SectionThemeKey =
+  | "hero"
+  | "merchant"
+  | "studio"
+  | "dandan"
+  | "skills"
+  | "credentials"
+  | "contact";
+
+export type SkillFilterKey = "all" | "agent" | "core" | "infra" | "tools";
+
 export interface ProjectItem {
   id: string;
+  themeKey: "merchant" | "studio" | "dandan";
   index: string;
   title: string;
   subtitle: string;
@@ -17,22 +29,34 @@ export interface ProjectItem {
 
 export interface SkillGroup {
   id: string;
+  filterKey: Exclude<SkillFilterKey, "all">;
   accentIndex: 1 | 2 | 3 | 4;
+  accentHex: string;
   title: string;
   description: string;
   items: string[];
+}
+
+export interface AgentTraceStep {
+  id: string;
+  phase: string;
+  detail: string;
+  latency: string;
 }
 
 export interface CompetitionItem {
   name: string;
   year: string;
   focus: string;
+  role: string;
+  outcome: string;
 }
 
 export interface CertificationItem {
   title: string;
   issuer: string;
   date: string;
+  accentHex: string;
 }
 
 export interface PortfolioDictionary {
@@ -42,6 +66,7 @@ export interface PortfolioDictionary {
     skills: string;
     credentials: string;
     contact: string;
+    downloadCv: string;
   };
   hero: {
     eyebrow: string;
@@ -50,6 +75,9 @@ export interface PortfolioDictionary {
     intro: string;
     primaryCta: string;
     secondaryCta: string;
+    contactCta: string;
+    statusText: string;
+    statPills: { id: string; label: string; value: string; target: string }[];
   };
   projectsSection: {
     eyebrow: string;
@@ -62,6 +90,47 @@ export interface PortfolioDictionary {
     modalArchitectureTitle: string;
     modalCapabilitiesTitle: string;
     modalCloseLabel: string;
+    merchantSandbox: {
+      badge: string;
+      authenticLabel: string;
+      tamperedLabel: string;
+      scanBtn: string;
+      scanningBtn: string;
+      bankHeader: string;
+      senderLabel: string;
+      noteLabel: string;
+      verdictVerified: string;
+      verdictForgery: string;
+      idleHint: string;
+    };
+    studioSandbox: {
+      badge: string;
+      workloads: {
+        id: string;
+        label: string;
+        latency: string;
+        status: string;
+        output: string;
+        routeNote: string;
+      }[];
+      nodes: string[];
+    };
+    dandanSandbox: {
+      badge: string;
+      zeroLeakBadge: string;
+      riskLabel: string;
+      sanitizedLabel: string;
+      samples: {
+        id: string;
+        chip: string;
+        rawText: string;
+        redactedText: string;
+        riskScore: number;
+        riskLevel: "high" | "safe";
+        riskBadge: string;
+        geminiPayload: string;
+      }[];
+    };
   };
   projects: ProjectItem[];
   skillsSection: {
@@ -69,6 +138,13 @@ export interface PortfolioDictionary {
     titleLine1: string;
     titleLine2Italic: string;
     subtitle: string;
+    filters: { key: SkillFilterKey; label: string }[];
+    usedInPrefix: string;
+    inspectProjectHint: string;
+    traceTitle: string;
+    traceSubtitle: string;
+    replayLabel: string;
+    traceSteps: AgentTraceStep[];
     groups: SkillGroup[];
   };
   credentialsSection: {
@@ -84,12 +160,13 @@ export interface PortfolioDictionary {
       period: string;
       gpaLabel: string;
       gpaValue: string;
-      highlightLabel: string;
-      highlightValue: string;
+      oopLabel: string;
+      oopValue: string;
       foundationsLabel: string;
-      foundations: string[];
+      foundations: { name: string; focus: string }[];
     };
     competitionsTitle: string;
+    competitionsHint: string;
     competitions: CompetitionItem[];
     certificationsTitle: string;
     certifications: CertificationItem[];
@@ -98,8 +175,13 @@ export interface PortfolioDictionary {
     eyebrow: string;
     headlineLine1: string;
     headlineLine2Italic: string;
+    subtitle: string;
+    cvLabel: string;
+    cvHref: string;
     copyLabel: string;
     copiedLabel: string;
+    toastEmailCopied: string;
+    toastPhoneCopied: string;
     emailLabel: string;
     email: string;
     phoneLabel: string;
@@ -113,6 +195,22 @@ export interface PortfolioDictionary {
   };
 }
 
+export const SKILL_PROJECT_LINKS: Record<
+  string,
+  { projectId: string; projectName: string }
+> = {
+  "Next.js": { projectId: "merchant-ai-copilot", projectName: "Merchant AI Copilot & DanDan" },
+  "ONNX Runtime Web": { projectId: "dandan-ai", projectName: "DanDan AI" },
+  Python: { projectId: "duydev-studio", projectName: "DuyDev Studio" },
+  Docker: { projectId: "duydev-studio", projectName: "DuyDev Studio" },
+  "Ubuntu Linux": { projectId: "duydev-studio", projectName: "DuyDev Studio" },
+  "Tailscale VPN": { projectId: "duydev-studio", projectName: "DuyDev Studio" },
+  Supabase: { projectId: "merchant-ai-copilot", projectName: "Merchant AI Copilot & DanDan" },
+  "Prompt & Context Engineering": { projectId: "merchant-ai-copilot", projectName: "Merchant AI Copilot" },
+  MCP: { projectId: "dandan-ai", projectName: "Agentic Workflows" },
+  "Agent Skills Rules": { projectId: "dandan-ai", projectName: "Agentic Workflows" },
+};
+
 export const PORTFOLIO_DATA: Record<Locale, PortfolioDictionary> = {
   vi: {
     nav: {
@@ -121,6 +219,7 @@ export const PORTFOLIO_DATA: Record<Locale, PortfolioDictionary> = {
       skills: "Kỹ năng",
       credentials: "Học vấn",
       contact: "Liên hệ",
+      downloadCv: "Tải CV",
     },
     hero: {
       eyebrow: "AI SYSTEMS & AGENT ENGINEER • UIT GPA 8.35/10",
@@ -129,24 +228,136 @@ export const PORTFOLIO_DATA: Record<Locale, PortfolioDictionary> = {
       intro:
         "Mình là Đặng Hoàng Anh Duy — sinh viên năm hai ngành Công nghệ Thông tin tại UIT – ĐHQG-TP.HCM. Mình phát triển sản phẩm web AI thực tiễn, AI chạy cục bộ ưu tiên quyền riêng tư (ONNX), xác thực AI Vision và hệ thống điều phối Multi-Agent hướng tới các đội ngũ AI Healthcare & Applied AI.",
       primaryCta: "Khám phá dự án",
-      secondaryCta: "Liên hệ trực tiếp",
+      secondaryCta: "Tải CV",
+      contactCta: "Liên hệ",
+      statusText: "Sẵn sàng thực tập AI / Applied AI • TP.HCM (GMT+7)",
+      statPills: [
+        { id: "gpa", label: "Học thuật", value: "GPA 8.35/10 UIT", target: "credentials" },
+        { id: "systems", label: "Triển khai", value: "3 Deployed AI Systems", target: "projects" },
+        { id: "edge", label: "Chuyên sâu", value: "On-Device ONNX & Multi-Agent", target: "skills" },
+      ],
     },
     projectsSection: {
       eyebrow: "FLAGSHIP PROJECTS • 01 — 03",
       titleLine1: "Ba sản phẩm AI & hệ thống",
-      titleLine2Italic: "đã triển khai thực tế.",
+      titleLine2Italic: "trực quan & kiểm chứng được.",
       subtitle:
-        "Cuộn qua từng chương để quan sát khối Liquid Neural Core dịch chuyển và biến đổi theo kiến trúc từng sản phẩm.",
+        "Mỗi dự án đi kèm một mô phỏng tương tác trực tiếp ngay trên trình duyệt — thử quét biên lai AI Vision, theo dõi luồng worker Docker hoặc kiểm tra bộ lọc ẩn danh PII cục bộ.",
       inspectLabel: "Chi tiết kiến trúc",
       liveLabel: "Trải nghiệm Live",
       githubLabel: "GitHub",
       modalArchitectureTitle: "Kiến trúc & Điểm nhấn kỹ thuật",
       modalCapabilitiesTitle: "Tính năng cốt lõi đã kiểm chứng",
       modalCloseLabel: "Đóng cửa sổ chi tiết",
+      merchantSandbox: {
+        badge: "AI Vision Receipt Auditor",
+        authenticLabel: "Biên lai thật",
+        tamperedLabel: "Biên lai nghi giả mạo",
+        scanBtn: "Quét AI Vision",
+        scanningBtn: "Đang quét biên lai...",
+        bankHeader: "Chuyển khoản nhanh 24/7",
+        senderLabel: "Nội dung CK",
+        noteLabel: "Đối soát thời gian thực",
+        verdictVerified: "VERIFIED — Khớp chữ ký biên lai",
+        verdictForgery: "FORGERY DETECTED — Font/Metadata Mismatch",
+        idleHint: "Chọn mẫu biên lai và nhấn Quét AI Vision để xem JSON trích xuất.",
+      },
+      studioSandbox: {
+        badge: "Self-Hosted Pipeline Visualizer",
+        workloads: [
+          {
+            id: "pdf",
+            label: "PDF Compress & Encrypt",
+            latency: "142ms",
+            status: "Container healthy • AES-256",
+            output: "merged_secured.pdf (-58%)",
+            routeNote: "Fastify đẩy job nén & mã hóa PDF vào Redis queue cho Python PyMuPDF worker.",
+          },
+          {
+            id: "convert",
+            label: "65+ Format Convert",
+            latency: "218ms",
+            status: "Container healthy • LibreOffice + FFmpeg",
+            output: "report_export.docx → .pdf",
+            routeNote: "Định tuyến tự động giữa 65+ pipeline tài liệu, bảng tính và hình ảnh.",
+          },
+          {
+            id: "qr",
+            label: "QR Gen/Scan",
+            latency: "38ms",
+            status: "Container healthy • Edge Decode",
+            output: "qr_payload_verified.png",
+            routeNote: "Tạo & giải mã QR độ phân giải cao trực tiếp qua worker tách ly.",
+          },
+          {
+            id: "media",
+            label: "Media Workflow",
+            latency: "310ms",
+            status: "Container healthy • Tailscale Mesh",
+            output: "clip_normalized.mp4",
+            routeNote: "Xử lý media đa nền tảng an toàn trên máy chủ Ubuntu qua Tailscale VPN.",
+          },
+        ],
+        nodes: [
+          "Client Upload",
+          "Fastify API",
+          "Redis Queue",
+          "Python Worker",
+          "Docker / Ubuntu + Tailscale VPN",
+        ],
+      },
+      dandanSandbox: {
+        badge: "Local ONNX Privacy & Anti-Scam Shield",
+        zeroLeakBadge: "0ms Cloud Leak • Running Locally",
+        riskLabel: "Đánh giá rủi ro lừa đảo",
+        sanitizedLabel: "Payload an toàn gửi Gemini API / Calendar",
+        samples: [
+          {
+            id: "phishing",
+            chip: "Tin nhắn giả mạo ngân hàng",
+            rawText:
+              "TK 19038847210 vừa bị khóa! Truy cập bit.ly/verify-vcb-otp và gửi SĐT 0356999730 để mở lại.",
+            redactedText:
+              "TK [BANK_ACCT_REDACTED] vừa bị khóa! Truy cập [SUSPICIOUS_URL] và gửi SĐT [PHONE_REDACTED] để mở lại.",
+            riskScore: 94,
+            riskLevel: "high",
+            riskBadge: "94% High Risk — Scam Blocked Locally",
+            geminiPayload:
+              '{ "intent": "scam_warning", "pii_sent_to_cloud": 0, "action": "block_and_alert" }',
+          },
+          {
+            id: "expense",
+            chip: "Ghi chú chi tiêu có PII",
+            rawText:
+              "Chuyển 285.000đ tiền thuốc cho Nguyễn Minh Anh (SĐT 0912345678, STK 0041000283912) lúc 19:20.",
+            redactedText:
+              "Chuyển 285.000đ tiền thuốc cho [PERSON_REDACTED] (SĐT [PHONE_REDACTED], STK [BANK_ACCT_REDACTED]) lúc 19:20.",
+            riskScore: 4,
+            riskLevel: "safe",
+            riskBadge: "Safe — PII Redacted Before Cloud",
+            geminiPayload:
+              '{ "category": "healthcare_expense", "amount_vnd": 285000, "pii_redacted": 3 }',
+          },
+          {
+            id: "calendar",
+            chip: "Lịch hẹn tự nhiên",
+            rawText:
+              "Nhắc Duy họp đồng bộ đồ án AI Healthcare lúc 09:30 thứ Sáu qua email duydang.work.dev@gmail.com.",
+            redactedText:
+              "Nhắc [PERSON_REDACTED] họp đồng bộ đồ án AI Healthcare lúc 09:30 thứ Sáu qua email [EMAIL_REDACTED].",
+            riskScore: 2,
+            riskLevel: "safe",
+            riskBadge: "Safe — Ready for Google Calendar Sync",
+            geminiPayload:
+              '{ "event": "AI Healthcare Sync", "time": "Fri 09:30", "sync": ["Google Calendar", "Gmail"] }',
+          },
+        ],
+      },
     },
     projects: [
       {
         id: "merchant-ai-copilot",
+        themeKey: "merchant",
         index: "01",
         title: "Merchant AI Copilot – Trợ lý bán hàng",
         subtitle: "AI Vision Verification & Multimodal Commerce",
@@ -167,6 +378,7 @@ export const PORTFOLIO_DATA: Record<Locale, PortfolioDictionary> = {
       },
       {
         id: "duydev-studio",
+        themeKey: "studio",
         index: "02",
         title: "DuyDev Studio – Bộ công cụ xử lý tài liệu & tệp tin",
         subtitle: "65+ Multi-Format Utilities • Self-Hosted Ubuntu",
@@ -194,6 +406,7 @@ export const PORTFOLIO_DATA: Record<Locale, PortfolioDictionary> = {
       },
       {
         id: "dandan-ai",
+        themeKey: "dandan",
         index: "03",
         title: "DanDan – Trợ lý AI cá nhân",
         subtitle: "Browser-Local ONNX Privacy & Sync",
@@ -220,15 +433,55 @@ export const PORTFOLIO_DATA: Record<Locale, PortfolioDictionary> = {
       },
     ],
     skillsSection: {
-      eyebrow: "ENGINEERING STACK",
+      eyebrow: "ENGINEERING MATRIX & AGENT TRACE",
       titleLine1: "Năng lực kỹ thuật",
-      titleLine2Italic: "& hệ sinh thái vận hành.",
+      titleLine2Italic: "& vòng lặp Multi-Agent.",
       subtitle:
-        "Di chuột qua từng trụ cột kỹ thuật để cảm nhận sắc độ ánh sáng tinh tế trên nền không gian 3D.",
+        "Lọc theo từng nhóm công nghệ, chạm vào thẻ kỹ năng để xem dự án ứng dụng thực tế hoặc chạy lại luồng điều phối MCP.",
+      filters: [
+        { key: "all", label: "Tất cả" },
+        { key: "agent", label: "AI Agent & LLM" },
+        { key: "core", label: "Core CS & Languages" },
+        { key: "infra", label: "Infra & Cloud" },
+        { key: "tools", label: "Tools" },
+      ],
+      usedInPrefix: "Ứng dụng tại:",
+      inspectProjectHint: "Xem dự án →",
+      traceTitle: "Multi-Agent & MCP Orchestration Loop",
+      traceSubtitle: "Mô phỏng luồng Agent Skills + MCP khi giải quyết bài toán sản phẩm",
+      replayLabel: "Replay Trace",
+      traceSteps: [
+        {
+          id: "context",
+          phase: "Context Load",
+          detail: "Đọc spec, schema SQL & ràng buộc bảo mật PII cục bộ",
+          latency: "18ms",
+        },
+        {
+          id: "mcp",
+          phase: "MCP Tool Call",
+          detail: "Truy vấn đồ thị phụ thuộc & trạng thái container Docker",
+          latency: "44ms",
+        },
+        {
+          id: "rules",
+          phase: "Skill Rules Check",
+          detail: "Kiểm tra Agent Skills Rules, type-safety & zero-leak guard",
+          latency: "29ms",
+        },
+        {
+          id: "output",
+          phase: "Verified Output",
+          detail: "Xuất bản build sạch kèm kết quả kiểm thử tự động",
+          latency: "11ms",
+        },
+      ],
       groups: [
         {
           id: "agent-engineering",
+          filterKey: "agent",
           accentIndex: 1,
+          accentHex: "#2dd4bf",
           title: "AI Agent Engineering",
           description:
             "Thiết kế ngữ cảnh, chuẩn hóa công cụ và điều phối nhiều agent hoàn thành chuỗi tác vụ phức tạp.",
@@ -243,7 +496,9 @@ export const PORTFOLIO_DATA: Record<Locale, PortfolioDictionary> = {
         },
         {
           id: "core-languages",
+          filterKey: "core",
           accentIndex: 2,
+          accentHex: "#fbbf24",
           title: "Ngôn ngữ nền tảng",
           description:
             "Nền tảng lập trình hướng đối tượng, cấu trúc dữ liệu, truy vấn cơ sở dữ liệu và web.",
@@ -251,7 +506,9 @@ export const PORTFOLIO_DATA: Record<Locale, PortfolioDictionary> = {
         },
         {
           id: "deployment-infra",
+          filterKey: "infra",
           accentIndex: 3,
+          accentHex: "#38bdf8",
           title: "Triển khai & Hạ tầng",
           description:
             "Đưa sản phẩm từ môi trường phát triển lên cloud Vercel và máy chủ Ubuntu tự quản lý.",
@@ -266,7 +523,9 @@ export const PORTFOLIO_DATA: Record<Locale, PortfolioDictionary> = {
         },
         {
           id: "tools-language",
+          filterKey: "tools",
           accentIndex: 4,
+          accentHex: "#a78bfa",
           title: "Công cụ & Ngoại ngữ",
           description:
             "Quy trình kiểm soát phiên bản, thiết kế giao diện, kiểm thử API và đọc hiểu tài liệu kỹ thuật.",
@@ -282,11 +541,11 @@ export const PORTFOLIO_DATA: Record<Locale, PortfolioDictionary> = {
       ],
     },
     credentialsSection: {
-      eyebrow: "ACADEMIC & CREDENTIALS",
+      eyebrow: "ACADEMIC, TIMELINE & CERTIFICATIONS",
       titleLine1: "Nền tảng học thuật,",
       titleLine2Italic: "cuộc thi & chứng chỉ.",
       subtitle:
-        "Tích lũy tư duy hệ thống tại UIT song song với trải nghiệm thi đấu công nghệ và chứng chỉ thực tế.",
+        "Chỉ số học tập tại UIT, dòng thời gian thi đấu công nghệ và các chứng chỉ chuyên môn được kiểm chứng.",
       educationTitle: "Học vấn",
       education: {
         university:
@@ -295,44 +554,55 @@ export const PORTFOLIO_DATA: Record<Locale, PortfolioDictionary> = {
         major: "Ngành Công nghệ Thông tin",
         period: "2025 – Hiện tại",
         gpaLabel: "GPA tích lũy",
-        gpaValue: "8.35/10.0",
-        highlightLabel: "Tiêu biểu",
-        highlightValue: "Lập trình hướng đối tượng (9.5/10)",
+        gpaValue: "8.35",
+        oopLabel: "Lập trình hướng đối tượng",
+        oopValue: "9.5",
         foundationsLabel: "Kiến thức nền tảng",
         foundations: [
-          "Cấu trúc dữ liệu & Giải thuật",
-          "OOP",
-          "Cơ sở dữ liệu",
-          "Mạng máy tính",
-          "Tổ chức & Cấu trúc máy tính",
+          { name: "Cấu trúc dữ liệu & Giải thuật", focus: "Tối ưu độ phức tạp & cây/đồ thị" },
+          { name: "OOP", focus: "Thiết kế hướng đối tượng C++ / 9.5 điểm" },
+          { name: "Cơ sở dữ liệu", focus: "Mô hình quan hệ, SQL & chuẩn hóa" },
+          { name: "Mạng máy tính", focus: "TCP/IP, HTTP, VPN & kiến trúc mạng" },
+          { name: "Tổ chức & Cấu trúc máy tính", focus: "Bộ nhớ, CPU pipeline & hệ thống" },
         ],
       },
       competitionsTitle: "Hoạt động & Cuộc thi",
+      competitionsHint: "Chạm từng cột mốc để mở rộng chi tiết",
       competitions: [
         {
           name: "MoMo Tech Contest 2026",
           year: "2026",
           focus: "AI Vision & Fintech Merchant Copilot",
-        },
-        {
-          name: "Replit 10 Year Buildathon 2025",
-          year: "2025",
-          focus: "Rapid AI Product Prototyping",
+          role: "Xây dựng AI Vision kiểm tra biên lai chuyển khoản & luồng tạo đơn đa phương thức.",
+          outcome: "Sản phẩm triển khai thực tế trên Vercel & Supabase.",
         },
         {
           name: "AI Riser Vietnam 2026",
           year: "2026",
           focus: "Applied AI Systems",
+          role: "Tham gia thử thách xây dựng ứng dụng AI thực tiễn tối ưu trải nghiệm người dùng.",
+          outcome: "Hoàn thiện tư duy triển khai AI gọn nhẹ và kiểm soát chi phí API.",
         },
         {
           name: "CodeTour 2026",
           year: "2026",
           focus: "Competitive Problem Solving",
+          role: "Giải quyết bài toán thuật toán và cấu trúc dữ liệu dưới áp lực thời gian.",
+          outcome: "Rèn luyện tốc độ cài đặt C++/Python sạch và kiểm thử biên.",
         },
         {
           name: "DevFest Google Cloud 2026",
           year: "2026",
           focus: "Cloud & Gemini Ecosystem",
+          role: "Cập nhật kiến trúc Gemini API, cloud inference và triển khai sản phẩm AI hiện đại.",
+          outcome: "Ứng dụng trực tiếp vào luồng đồng bộ & Gemini của DanDan AI.",
+        },
+        {
+          name: "Replit 10 Year Buildathon 2025",
+          year: "2025",
+          focus: "Rapid AI Product Prototyping",
+          role: "Thiết kế và phát triển prototype AI hoàn chỉnh trong khung thời gian hackathon.",
+          outcome: "Khởi tạo tốc độ ship sản phẩm end-to-end từ ý tưởng tới bản chạy live.",
         },
       ],
       certificationsTitle: "Chứng chỉ",
@@ -341,30 +611,40 @@ export const PORTFOLIO_DATA: Record<Locale, PortfolioDictionary> = {
           title: "Generative AI & Responsible AI",
           issuer: "Coursera",
           date: "2025–2026",
+          accentHex: "#38bdf8",
         },
         {
           title: "Gemini Certified Student",
           issuer: "Google for Education",
           date: "12/2025",
+          accentHex: "#34d399",
         },
         {
           title: "Thành Thạo Docker",
           issuer: "Udemy",
           date: "11/2026",
+          accentHex: "#a78bfa",
         },
         {
           title: "Làm Chủ Git & GitHub",
           issuer: "Udemy",
           date: "10/2025",
+          accentHex: "#a78bfa",
         },
       ],
     },
     contactFinale: {
-      eyebrow: "CONTACT",
+      eyebrow: "CONTACT & RESUME",
       headlineLine1: "Sẵn sàng đồng hành",
       headlineLine2Italic: "cùng đội ngũ AI.",
+      subtitle:
+        "Tìm kiếm cơ hội Thực tập sinh / Junior ở mảng AI Systems, Applied AI và AI Healthcare — nơi chất lượng kỹ thuật và quyền riêng tư dữ liệu được đặt lên hàng đầu.",
+      cvLabel: "Tải CV",
+      cvHref: "/DangHoangAnhDuy_CV.pdf",
       copyLabel: "Sao chép",
       copiedLabel: "Đã chép",
+      toastEmailCopied: "Đã sao chép email: duydang.work.dev@gmail.com",
+      toastPhoneCopied: "Đã sao chép số điện thoại: 0356 999 730",
       emailLabel: "Email",
       email: "duydang.work.dev@gmail.com",
       phoneLabel: "Điện thoại",
@@ -384,6 +664,7 @@ export const PORTFOLIO_DATA: Record<Locale, PortfolioDictionary> = {
       skills: "Skills",
       credentials: "Credentials",
       contact: "Contact",
+      downloadCv: "Download CV",
     },
     hero: {
       eyebrow: "AI SYSTEMS & AGENT ENGINEER • UIT GPA 8.35/10",
@@ -392,24 +673,136 @@ export const PORTFOLIO_DATA: Record<Locale, PortfolioDictionary> = {
       intro:
         "I'm Đặng Hoàng Anh Duy — a second-year IT student at UIT – VNU-HCM building practical AI web products, privacy-first on-device AI (ONNX), AI Vision verification, and Multi-Agent workflows tailored for AI Healthcare & Applied AI teams.",
       primaryCta: "Explore Projects",
-      secondaryCta: "Get in Touch",
+      secondaryCta: "Download CV",
+      contactCta: "Contact",
+      statusText: "Open for AI / Applied AI Internships • HCMC (GMT+7)",
+      statPills: [
+        { id: "gpa", label: "Academics", value: "GPA 8.35/10 UIT", target: "credentials" },
+        { id: "systems", label: "Shipped", value: "3 Deployed AI Systems", target: "projects" },
+        { id: "edge", label: "Specialty", value: "On-Device ONNX & Multi-Agent", target: "skills" },
+      ],
     },
     projectsSection: {
       eyebrow: "FLAGSHIP PROJECTS • 01 — 03",
       titleLine1: "Three shipped AI &",
-      titleLine2Italic: "systems products.",
+      titleLine2Italic: "interactive systems.",
       subtitle:
-        "Scroll through each chapter as the Liquid Neural Core shifts smoothly alongside the product's architecture.",
+        "Each project pairs architectural notes with a playable browser-native simulator — test AI Vision receipt auditing, trace Docker worker pipelines, or inspect in-browser ONNX PII redaction.",
       inspectLabel: "Architecture Details",
       liveLabel: "Live Demo",
       githubLabel: "GitHub",
       modalArchitectureTitle: "Architecture & Engineering Notes",
       modalCapabilitiesTitle: "Verified Core Capabilities",
       modalCloseLabel: "Close details modal",
+      merchantSandbox: {
+        badge: "AI Vision Receipt Auditor",
+        authenticLabel: "Authentic Receipt",
+        tamperedLabel: "Suspected Forgery",
+        scanBtn: "Scan with AI Vision",
+        scanningBtn: "Scanning receipt...",
+        bankHeader: "Instant 24/7 Transfer",
+        senderLabel: "Transfer Note",
+        noteLabel: "Real-time Reconciliation",
+        verdictVerified: "VERIFIED — Receipt Signature Matched",
+        verdictForgery: "FORGERY DETECTED — Font/Metadata Mismatch",
+        idleHint: "Pick a receipt sample and click Scan with AI Vision to inspect extracted JSON.",
+      },
+      studioSandbox: {
+        badge: "Self-Hosted Pipeline Visualizer",
+        workloads: [
+          {
+            id: "pdf",
+            label: "PDF Compress & Encrypt",
+            latency: "142ms",
+            status: "Container healthy • AES-256",
+            output: "merged_secured.pdf (-58%)",
+            routeNote: "Fastify dispatches PDF compression & encryption jobs via Redis to Python PyMuPDF workers.",
+          },
+          {
+            id: "convert",
+            label: "65+ Format Convert",
+            latency: "218ms",
+            status: "Container healthy • LibreOffice + FFmpeg",
+            output: "report_export.docx → .pdf",
+            routeNote: "Routes cleanly across 65+ document, spreadsheet, and image conversion pipelines.",
+          },
+          {
+            id: "qr",
+            label: "QR Gen/Scan",
+            latency: "38ms",
+            status: "Container healthy • Edge Decode",
+            output: "qr_payload_verified.png",
+            routeNote: "Generates and decodes high-contrast QR payloads inside isolated containers.",
+          },
+          {
+            id: "media",
+            label: "Media Workflow",
+            latency: "310ms",
+            status: "Container healthy • Tailscale Mesh",
+            output: "clip_normalized.mp4",
+            routeNote: "Processes multi-platform media workflows privately on Ubuntu via Tailscale VPN.",
+          },
+        ],
+        nodes: [
+          "Client Upload",
+          "Fastify API",
+          "Redis Queue",
+          "Python Worker",
+          "Docker / Ubuntu + Tailscale VPN",
+        ],
+      },
+      dandanSandbox: {
+        badge: "Local ONNX Privacy & Anti-Scam Shield",
+        zeroLeakBadge: "0ms Cloud Leak • Running Locally",
+        riskLabel: "Scam Risk Assessment",
+        sanitizedLabel: "Sanitized Payload for Gemini API / Calendar",
+        samples: [
+          {
+            id: "phishing",
+            chip: "Phishing bank SMS",
+            rawText:
+              "Account 19038847210 suspended! Visit bit.ly/verify-vcb-otp and send phone 0356999730 immediately.",
+            redactedText:
+              "Account [BANK_ACCT_REDACTED] suspended! Visit [SUSPICIOUS_URL] and send phone [PHONE_REDACTED] immediately.",
+            riskScore: 94,
+            riskLevel: "high",
+            riskBadge: "94% High Risk — Scam Blocked Locally",
+            geminiPayload:
+              '{ "intent": "scam_warning", "pii_sent_to_cloud": 0, "action": "block_and_alert" }',
+          },
+          {
+            id: "expense",
+            chip: "Expense note with PII",
+            rawText:
+              "Paid 285,000 VND pharmacy bill to Nguyen Minh Anh (Phone 0912345678, Acct 0041000283912) at 19:20.",
+            redactedText:
+              "Paid 285,000 VND pharmacy bill to [PERSON_REDACTED] (Phone [PHONE_REDACTED], Acct [BANK_ACCT_REDACTED]) at 19:20.",
+            riskScore: 4,
+            riskLevel: "safe",
+            riskBadge: "Safe — PII Redacted Before Cloud",
+            geminiPayload:
+              '{ "category": "healthcare_expense", "amount_vnd": 285000, "pii_redacted": 3 }',
+          },
+          {
+            id: "calendar",
+            chip: "Natural schedule note",
+            rawText:
+              "Remind Duy about AI Healthcare sync at 09:30 Friday via duydang.work.dev@gmail.com.",
+            redactedText:
+              "Remind [PERSON_REDACTED] about AI Healthcare sync at 09:30 Friday via [EMAIL_REDACTED].",
+            riskScore: 2,
+            riskLevel: "safe",
+            riskBadge: "Safe — Ready for Google Calendar Sync",
+            geminiPayload:
+              '{ "event": "AI Healthcare Sync", "time": "Fri 09:30", "sync": ["Google Calendar", "Gmail"] }',
+          },
+        ],
+      },
     },
     projects: [
       {
         id: "merchant-ai-copilot",
+        themeKey: "merchant",
         index: "01",
         title: "Merchant AI Copilot",
         subtitle: "AI Vision Verification & Multimodal Sales Assistant",
@@ -430,6 +823,7 @@ export const PORTFOLIO_DATA: Record<Locale, PortfolioDictionary> = {
       },
       {
         id: "duydev-studio",
+        themeKey: "studio",
         index: "02",
         title: "DuyDev Studio",
         subtitle: "65+ Multi-Format Document & Media Utilities",
@@ -457,6 +851,7 @@ export const PORTFOLIO_DATA: Record<Locale, PortfolioDictionary> = {
       },
       {
         id: "dandan-ai",
+        themeKey: "dandan",
         index: "03",
         title: "DanDan",
         subtitle: "Privacy-First Personal AI Assistant",
@@ -483,15 +878,55 @@ export const PORTFOLIO_DATA: Record<Locale, PortfolioDictionary> = {
       },
     ],
     skillsSection: {
-      eyebrow: "ENGINEERING STACK",
+      eyebrow: "ENGINEERING MATRIX & AGENT TRACE",
       titleLine1: "Technical capabilities",
-      titleLine2Italic: "& deployment stack.",
+      titleLine2Italic: "& Multi-Agent loop.",
       subtitle:
-        "Hover or focus any pillar to gently shift the ambient 3D light accents.",
+        "Filter by domain, click any core skill badge to inspect where it shipped, or replay the live MCP orchestration trace.",
+      filters: [
+        { key: "all", label: "All" },
+        { key: "agent", label: "AI Agent & LLM" },
+        { key: "core", label: "Core CS & Languages" },
+        { key: "infra", label: "Infra & Cloud" },
+        { key: "tools", label: "Tools" },
+      ],
+      usedInPrefix: "Shipped in:",
+      inspectProjectHint: "Inspect project →",
+      traceTitle: "Multi-Agent & MCP Orchestration Loop",
+      traceSubtitle: "Simulated Agent Skills + MCP verification cycle",
+      replayLabel: "Replay Trace",
+      traceSteps: [
+        {
+          id: "context",
+          phase: "Context Load",
+          detail: "Load product spec, SQL schema & local PII privacy rules",
+          latency: "18ms",
+        },
+        {
+          id: "mcp",
+          phase: "MCP Tool Call",
+          detail: "Query dependency graph & Docker container runtime status",
+          latency: "44ms",
+        },
+        {
+          id: "rules",
+          phase: "Skill Rules Check",
+          detail: "Validate Agent Skills Rules, type-safety & zero-leak guard",
+          latency: "29ms",
+        },
+        {
+          id: "output",
+          phase: "Verified Output",
+          detail: "Emit clean build artifact with automated check logs",
+          latency: "11ms",
+        },
+      ],
       groups: [
         {
           id: "agent-engineering",
+          filterKey: "agent",
           accentIndex: 1,
+          accentHex: "#2dd4bf",
           title: "AI Agent Engineering",
           description:
             "Context structuring, tool protocols, and multi-agent coordination across complex workflows.",
@@ -506,7 +941,9 @@ export const PORTFOLIO_DATA: Record<Locale, PortfolioDictionary> = {
         },
         {
           id: "core-languages",
+          filterKey: "core",
           accentIndex: 2,
+          accentHex: "#fbbf24",
           title: "Core Languages",
           description:
             "Object-oriented systems, data structures, relational databases, and web foundations.",
@@ -514,7 +951,9 @@ export const PORTFOLIO_DATA: Record<Locale, PortfolioDictionary> = {
         },
         {
           id: "deployment-infra",
+          filterKey: "infra",
           accentIndex: 3,
+          accentHex: "#38bdf8",
           title: "Deployment & Infrastructure",
           description:
             "Shipping production apps across serverless Vercel builds and self-hosted Dockerized Ubuntu servers.",
@@ -529,7 +968,9 @@ export const PORTFOLIO_DATA: Record<Locale, PortfolioDictionary> = {
         },
         {
           id: "tools-language",
+          filterKey: "tools",
           accentIndex: 4,
+          accentHex: "#a78bfa",
           title: "Tools & Language",
           description:
             "Version control, UI prototyping, API testing, and technical English reading comprehension.",
@@ -545,11 +986,11 @@ export const PORTFOLIO_DATA: Record<Locale, PortfolioDictionary> = {
       ],
     },
     credentialsSection: {
-      eyebrow: "ACADEMIC & CREDENTIALS",
+      eyebrow: "ACADEMIC, TIMELINE & CERTIFICATIONS",
       titleLine1: "University rigor,",
       titleLine2Italic: "competitions & certifications.",
       subtitle:
-        "Computer science fundamentals at UIT – VNU-HCM reinforced by hackathons and hands-on certifications.",
+        "Academic telemetry at UIT paired with an interactive competition timeline and issuer-accented certifications.",
       educationTitle: "Education",
       education: {
         university:
@@ -558,44 +999,55 @@ export const PORTFOLIO_DATA: Record<Locale, PortfolioDictionary> = {
         major: "Information Technology",
         period: "2025 – Present",
         gpaLabel: "Cumulative GPA",
-        gpaValue: "8.35/10.0",
-        highlightLabel: "Highlight",
-        highlightValue: "Object-Oriented Programming (9.5/10)",
+        gpaValue: "8.35",
+        oopLabel: "Object-Oriented Programming",
+        oopValue: "9.5",
         foundationsLabel: "Core CS Foundations",
         foundations: [
-          "Data Structures & Algorithms",
-          "OOP",
-          "Databases",
-          "Computer Networks",
-          "Computer Organization & Architecture",
+          { name: "Data Structures & Algorithms", focus: "Complexity analysis, trees & graphs" },
+          { name: "OOP", focus: "C++ object-oriented design / 9.5 score" },
+          { name: "Databases", focus: "Relational modeling, SQL & normalization" },
+          { name: "Computer Networks", focus: "TCP/IP, HTTP, VPN & network protocols" },
+          { name: "Computer Organization & Architecture", focus: "Memory hierarchy & CPU pipelines" },
         ],
       },
       competitionsTitle: "Activities & Competitions",
+      competitionsHint: "Click any milestone to expand",
       competitions: [
         {
           name: "MoMo Tech Contest 2026",
           year: "2026",
           focus: "AI Vision & Fintech Merchant Copilot",
-        },
-        {
-          name: "Replit 10 Year Buildathon 2025",
-          year: "2025",
-          focus: "Rapid AI Product Prototyping",
+          role: "Built AI Vision bank-transfer receipt verification & multimodal order intake.",
+          outcome: "Shipped live on Vercel & Supabase.",
         },
         {
           name: "AI Riser Vietnam 2026",
           year: "2026",
           focus: "Applied AI Systems",
+          role: "Built practical user-facing AI workflows balancing latency and reliability.",
+          outcome: "Sharpened cost-aware model routing & UX craft.",
         },
         {
           name: "CodeTour 2026",
           year: "2026",
           focus: "Competitive Problem Solving",
+          role: "Solved algorithmic & data-structure challenges under contest constraints.",
+          outcome: "Strengthened C++/Python implementation speed and edge-case rigor.",
         },
         {
           name: "DevFest Google Cloud 2026",
           year: "2026",
           focus: "Cloud & Gemini Ecosystem",
+          role: "Explored modern Gemini API orchestration and cloud deployment patterns.",
+          outcome: "Applied directly to DanDan's sync & Gemini integration.",
+        },
+        {
+          name: "Replit 10 Year Buildathon 2025",
+          year: "2025",
+          focus: "Rapid AI Product Prototyping",
+          role: "Designed and shipped an end-to-end AI web prototype within hackathon window.",
+          outcome: "Established rapid idea-to-production delivery cadence.",
         },
       ],
       certificationsTitle: "Certifications",
@@ -604,30 +1056,40 @@ export const PORTFOLIO_DATA: Record<Locale, PortfolioDictionary> = {
           title: "Generative AI & Responsible AI",
           issuer: "Coursera",
           date: "2025–2026",
+          accentHex: "#38bdf8",
         },
         {
           title: "Gemini Certified Student",
           issuer: "Google for Education",
           date: "12/2025",
+          accentHex: "#34d399",
         },
         {
           title: "Docker Mastery (Thành Thạo Docker)",
           issuer: "Udemy",
           date: "11/2026",
+          accentHex: "#a78bfa",
         },
         {
           title: "Git & GitHub Mastery (Làm Chủ Git & GitHub)",
           issuer: "Udemy",
           date: "10/2025",
+          accentHex: "#a78bfa",
         },
       ],
     },
     contactFinale: {
-      eyebrow: "CONTACT",
+      eyebrow: "CONTACT & RESUME",
       headlineLine1: "Ready to build",
       headlineLine2Italic: "with your AI team.",
+      subtitle:
+        "Open to AI Systems, Applied AI, and AI Healthcare Engineering internships — focused on reliable execution and privacy-first design.",
+      cvLabel: "Download CV",
+      cvHref: "/DangHoangAnhDuy_CV.pdf",
       copyLabel: "Copy",
       copiedLabel: "Copied",
+      toastEmailCopied: "Email copied: duydang.work.dev@gmail.com",
+      toastPhoneCopied: "Phone copied: 0356 999 730",
       emailLabel: "Email",
       email: "duydang.work.dev@gmail.com",
       phoneLabel: "Phone",

@@ -5,24 +5,32 @@ import {
   ArrowUpRight,
   Check,
   Copy,
+  Download,
   Mail,
   MapPin,
   Phone,
 } from "lucide-react";
 import type { PortfolioDictionary } from "@/data/portfolio";
 import { GitHubIcon } from "@/components/icons/GitHubIcon";
+import { MagneticButton } from "@/components/ui/MagneticButton";
+import { SpotlightCard } from "@/components/ui/SpotlightCard";
 
 interface ContactFinaleActProps {
   section: PortfolioDictionary["contactFinale"];
+  onNotify: (message: string) => void;
 }
 
-export function ContactFinaleAct({ section }: ContactFinaleActProps) {
+export function ContactFinaleAct({ section, onNotify }: ContactFinaleActProps) {
   const [copiedField, setCopiedField] = useState<"email" | "phone" | null>(null);
 
   const handleCopy = async (field: "email" | "phone", value: string) => {
+    const toastMsg =
+      field === "email" ? section.toastEmailCopied : section.toastPhoneCopied;
+
     try {
       await navigator.clipboard.writeText(value);
       setCopiedField(field);
+      onNotify(toastMsg);
       window.setTimeout(() => {
         setCopiedField((prev) => (prev === field ? null : prev));
       }, 2000);
@@ -36,6 +44,7 @@ export function ContactFinaleAct({ section }: ContactFinaleActProps) {
       try {
         document.execCommand("copy");
         setCopiedField(field);
+        onNotify(toastMsg);
         window.setTimeout(() => {
           setCopiedField((prev) => (prev === field ? null : prev));
         }, 2000);
@@ -48,9 +57,13 @@ export function ContactFinaleAct({ section }: ContactFinaleActProps) {
   return (
     <footer
       id="contact"
+      data-theme="contact"
       className="relative mx-auto flex w-full max-w-6xl flex-col justify-between px-4 pt-16 pb-12 sm:px-6 sm:pt-24 sm:pb-16"
     >
-      <div className="obsidian-glass mx-auto w-full max-w-3xl p-7 text-center sm:p-10">
+      <SpotlightCard
+        accentColor="rgba(45, 212, 191, 0.38)"
+        className="mx-auto w-full max-w-3xl p-7 text-center sm:p-10"
+      >
         <p className="font-mono-tech text-[11px] font-medium uppercase tracking-[0.2em] text-[#2dd4bf]">
           {section.eyebrow}
         </p>
@@ -62,15 +75,26 @@ export function ContactFinaleAct({ section }: ContactFinaleActProps) {
           </span>
         </h2>
 
-        {/* One-click copy & direct link pills */}
-        <div
-          className="mt-8 grid grid-cols-1 gap-3 text-left sm:grid-cols-2"
-          aria-live="polite"
-        >
+        <p className="mx-auto mt-4 max-w-xl text-[15px] leading-relaxed text-[#e2e8f0] sm:text-base">
+          {section.subtitle}
+        </p>
+
+        <div className="mt-7 flex justify-center">
+          <MagneticButton
+            href={section.cvHref}
+            download="DangHoangAnhDuy_CV.pdf"
+            className="alabaster-cta inline-flex min-h-[48px] items-center gap-2 rounded-full px-7 text-sm font-semibold"
+          >
+            <Download className="h-4 w-4" aria-hidden="true" />
+            <span>{section.cvLabel}</span>
+          </MagneticButton>
+        </div>
+
+        <div className="mt-8 grid grid-cols-1 gap-3 text-left sm:grid-cols-2">
           <button
             type="button"
             onClick={() => handleCopy("email", section.email)}
-            className="obsidian-pill flex min-h-[60px] cursor-pointer items-center justify-between gap-3 rounded-2xl px-4 py-3 transition-colors hover:border-[#2dd4bf]/40 hover:bg-white/[0.06]"
+            className="obsidian-pill flex min-h-[60px] cursor-pointer items-center justify-between gap-3 rounded-2xl px-4 py-3 transition-colors hover:border-[#2dd4bf]/45 hover:bg-white/[0.07]"
           >
             <div className="flex min-w-0 items-center gap-3">
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/[0.06] text-[#2dd4bf]">
@@ -103,7 +127,7 @@ export function ContactFinaleAct({ section }: ContactFinaleActProps) {
           <button
             type="button"
             onClick={() => handleCopy("phone", section.phone)}
-            className="obsidian-pill flex min-h-[60px] cursor-pointer items-center justify-between gap-3 rounded-2xl px-4 py-3 transition-colors hover:border-[#2dd4bf]/40 hover:bg-white/[0.06]"
+            className="obsidian-pill flex min-h-[60px] cursor-pointer items-center justify-between gap-3 rounded-2xl px-4 py-3 transition-colors hover:border-[#2dd4bf]/45 hover:bg-white/[0.07]"
           >
             <div className="flex min-w-0 items-center gap-3">
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/[0.06] text-[#38bdf8]">
@@ -137,7 +161,7 @@ export function ContactFinaleAct({ section }: ContactFinaleActProps) {
             href={section.githubUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="obsidian-pill flex min-h-[60px] items-center justify-between gap-3 rounded-2xl px-4 py-3 transition-colors hover:border-[#2dd4bf]/40 hover:bg-white/[0.06]"
+            className="obsidian-pill flex min-h-[60px] items-center justify-between gap-3 rounded-2xl px-4 py-3 transition-colors hover:border-[#2dd4bf]/45 hover:bg-white/[0.07]"
           >
             <div className="flex min-w-0 items-center gap-3">
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/[0.06] text-[#f8fafc]">
@@ -169,9 +193,8 @@ export function ContactFinaleAct({ section }: ContactFinaleActProps) {
             </div>
           </div>
         </div>
-      </div>
+      </SpotlightCard>
 
-      {/* Single ultra-clean minimal footer line */}
       <p className="mt-12 text-center text-xs text-[#94a3b8]">
         {section.footerLine}
       </p>

@@ -3,13 +3,18 @@
 import dynamic from "next/dynamic";
 import Lenis from "lenis";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { PORTFOLIO_DATA } from "@/data/portfolio";
+import {
+  type Locale,
+  PORTFOLIO_DATA,
+  type SectionThemeKey,
+} from "@/data/portfolio";
 import {
   setMobileSignal,
   setModalOpenSignal,
   setPointerCoords,
   setReducedMotionSignal,
   setScrollProgress,
+  setSectionThemeIndex,
 } from "@/lib/sceneSignals";
 import { FloatingNav } from "./FloatingNav";
 import { HeroAct } from "./HeroAct";
@@ -18,6 +23,7 @@ import { ProjectModal } from "./ProjectModal";
 import { SkillsAct } from "./SkillsAct";
 import { CredentialsAct } from "./CredentialsAct";
 import { ContactFinaleAct } from "./ContactFinaleAct";
+import { ToastBanner } from "./ui/ToastBanner";
 
 const SpatialCoreScene = dynamic(
   () =>
@@ -27,11 +33,42 @@ const SpatialCoreScene = dynamic(
   { ssr: false }
 );
 
-export function PortfolioExperience() {
-  const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
-  const lenisRef = useRef<Lenis | null>(null);
+const THEME_TO_INDEX: Record<SectionThemeKey, number> = {
+  hero: 0,
+  merchant: 1,
+  studio: 2,
+  dandan: 3,
+  skills: 4,
+  credentials: 5,
+  contact: 6,
+};
 
-  const dictionary = PORTFOLIO_DATA.vi;
+const AMBIENT_WASHES: Record<SectionThemeKey, string> = {
+  hero: "radial-gradient(54% 48% at 72% 45%, rgba(45,212,191,0.11) 0%, transparent 68%), radial-gradient(42% 40% at 56% 52%, rgba(251,191,36,0.06) 0%, transparent 70%)",
+  merchant:
+    "radial-gradient(54% 48% at 74% 46%, rgba(245,158,11,0.12) 0%, transparent 68%), radial-gradient(45% 45% at 24% 62%, rgba(52,211,153,0.08) 0%, transparent 70%)",
+  studio:
+    "radial-gradient(54% 48% at 26% 48%, rgba(56,189,248,0.12) 0%, transparent 68%), radial-gradient(45% 45% at 76% 58%, rgba(96,165,250,0.08) 0%, transparent 70%)",
+  dandan:
+    "radial-gradient(54% 48% at 72% 48%, rgba(167,139,250,0.12) 0%, transparent 68%), radial-gradient(45% 45% at 24% 58%, rgba(244,114,182,0.08) 0%, transparent 70%)",
+  skills:
+    "radial-gradient(56% 50% at 50% 48%, rgba(45,212,191,0.10) 0%, transparent 70%), radial-gradient(42% 42% at 82% 72%, rgba(56,189,248,0.07) 0%, transparent 70%)",
+  credentials:
+    "radial-gradient(54% 48% at 24% 46%, rgba(251,191,36,0.09) 0%, transparent 68%), radial-gradient(45% 45% at 78% 64%, rgba(96,165,250,0.09) 0%, transparent 70%)",
+  contact:
+    "radial-gradient(54% 48% at 50% 62%, rgba(45,212,191,0.10) 0%, transparent 70%), radial-gradient(42% 42% at 28% 36%, rgba(251,191,36,0.06) 0%, transparent 70%)",
+};
+
+export function PortfolioExperience() {
+  const [locale, setLocale] = useState<Locale>("vi");
+  const [activeTheme, setActiveTheme] = useState<SectionThemeKey>("hero");
+  const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  const lenisRef = useRef<Lenis | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
+
+  const dictionary = PORTFOLIO_DATA[locale];
 
   const activeProject = useMemo(
     () =>
@@ -40,8 +77,16 @@ export function PortfolioExperience() {
   );
 
   useEffect(() => {
+    document.documentElement.lang = locale;
+  }, [locale]);
+
+  useEffect(() => {
     setModalOpenSignal(Boolean(activeProjectId));
   }, [activeProjectId]);
+
+  useEffect(() => {
+    setSectionThemeIndex(THEME_TO_INDEX[activeTheme]);
+  }, [activeTheme]);
 
   useEffect(() => {
     const mediaQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -87,12 +132,36 @@ export function PortfolioExperience() {
       setPointerCoords(nx, ny);
     };
 
+    // Section-aware ambient lighting observer
+    const themeEls = Array.from(
+      document.querySelectorAll<HTMLElement>("[data-theme]")
+    );
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((entry) => entry.isIntersecting)
+          .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+        const key = visible?.target.getAttribute("data-theme") as
+          | SectionThemeKey
+          | null;
+        if (key && key in THEME_TO_INDEX) {
+          setActiveTheme(key);
+        }
+      },
+      { threshold: [0.25, 0.55], rootMargin: "-15% 0px -25% 0px" }
+    );
+    themeEls.forEach((el) => observer.observe(el));
+
     mediaQuery.addEventListener("change", syncMotion);
     window.addEventListener("resize", syncMobile, { passive: true });
     window.addEventListener("pointermove", handlePointerMove, { passive: true });
 
     return () => {
       if (rafId) window.cancelAnimationFrame(rafId);
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+      observer.disconnect();
       lenis?.destroy();
       lenisRef.current = null;
       window.removeEventListener("scroll", updateNativeScroll);
@@ -107,7 +176,7 @@ export function PortfolioExperience() {
     const el = document.getElementById(id);
     if (!el) return;
     if (lenisRef.current) {
-      lenisRef.current.scrollTo(el, { offset: -24 });
+      lenisRef.current.scrollTo(el, { offset: -72 });
     } else {
       el.scrollIntoView({ behavior: "smooth" });
     }
@@ -121,15 +190,38 @@ export function PortfolioExperience() {
     setActiveProjectId(null);
   }, []);
 
+  const handleNotify = useCallback((msg: string) => {
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
+    }
+    setToastMessage(msg);
+    toastTimerRef.current = window.setTimeout(() => {
+      setToastMessage(null);
+    }, 2400);
+  }, []);
+
   return (
     <>
       <div className="obsidian-atmosphere" aria-hidden="true" />
+      {(Object.keys(AMBIENT_WASHES) as SectionThemeKey[]).map((key) => (
+        <div
+          key={key}
+          aria-hidden="true"
+          style={{ background: AMBIENT_WASHES[key] }}
+          className={`ambient-wash ${
+            activeTheme === key ? "opacity-100" : "opacity-0"
+          }`}
+        />
+      ))}
       <SpatialCoreScene />
       <div className="film-grain" aria-hidden="true" />
 
       <div className="relative z-10 flex min-h-screen flex-col">
         <FloatingNav
           content={dictionary.nav}
+          locale={locale}
+          activeTheme={activeTheme}
+          onLocaleChange={setLocale}
           onNavigateHash={handleNavigateHash}
         />
 
@@ -145,13 +237,21 @@ export function PortfolioExperience() {
             onOpenProject={handleOpenProject}
           />
 
-          <SkillsAct section={dictionary.skillsSection} />
+          <SkillsAct
+            section={dictionary.skillsSection}
+            onOpenProject={handleOpenProject}
+          />
 
           <CredentialsAct section={dictionary.credentialsSection} />
         </main>
 
-        <ContactFinaleAct section={dictionary.contactFinale} />
+        <ContactFinaleAct
+          section={dictionary.contactFinale}
+          onNotify={handleNotify}
+        />
       </div>
+
+      <ToastBanner message={toastMessage} />
 
       <ProjectModal
         project={activeProject}
