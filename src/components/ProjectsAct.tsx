@@ -1,173 +1,132 @@
 "use client";
 
-import { ArrowUpRight, ExternalLink } from "lucide-react";
-import type { PortfolioDictionary, ProjectItem } from "@/data/portfolio";
+import { ArrowUpRight, BookOpen, ExternalLink } from "lucide-react";
+import type {
+  Locale,
+  PortfolioDictionary,
+  ProjectItem,
+} from "@/data/portfolio";
 import { GitHubIcon } from "@/components/icons/GitHubIcon";
-import { SpotlightCard } from "@/components/ui/SpotlightCard";
 import { ScrambleText } from "@/components/ui/ScrambleText";
-import { ScrollWordReveal } from "@/components/ui/ScrollWordReveal";
-import { MerchantVisionSandbox } from "@/components/sandboxes/MerchantVisionSandbox";
-import { StudioPipelineSandbox } from "@/components/sandboxes/StudioPipelineSandbox";
-import { DanDanOnnxSandbox } from "@/components/sandboxes/DanDanOnnxSandbox";
+import { ProjectBrowserStage } from "@/components/projects/ProjectBrowserStage";
 
 interface ProjectsActProps {
   section: PortfolioDictionary["projectsSection"];
   projects: ProjectItem[];
+  locale: Locale;
+  availableProjectImages: Record<string, boolean>;
   onOpenProject: (projectId: string) => void;
 }
 
-const THEME_ACCENTS = {
-  merchant: {
-    spotlight: "rgba(251, 191, 36, 0.36)",
-    indexColor: "text-amber-300",
-    contextColor: "text-emerald-300",
-    subtitleColor: "text-amber-300",
-    bulletColor: "bg-amber-400",
-  },
-  studio: {
-    spotlight: "rgba(56, 189, 248, 0.38)",
-    indexColor: "text-sky-300",
-    contextColor: "text-cyan-300",
-    subtitleColor: "text-sky-300",
-    bulletColor: "bg-sky-400",
-  },
-  dandan: {
-    spotlight: "rgba(167, 139, 250, 0.40)",
-    indexColor: "text-violet-300",
-    contextColor: "text-fuchsia-300",
-    subtitleColor: "text-violet-300",
-    bulletColor: "bg-violet-400",
-  },
+const INDEX_ACCENTS = {
+  merchant: "text-amber-300",
+  studio: "text-sky-300",
+  dandan: "text-violet-300",
 };
 
 export function ProjectsAct({
   section,
   projects,
+  locale,
+  availableProjectImages,
   onOpenProject,
 }: ProjectsActProps) {
   return (
     <section
       id="projects"
-      className="relative mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 sm:py-24"
+      className="relative mx-auto w-full max-w-6xl px-4 py-20 sm:px-6 sm:py-28"
     >
-      <div className="max-w-2xl">
-        <p className="font-mono-tech text-[11px] font-medium uppercase tracking-[0.2em] text-[#2dd4bf]">
-          {section.eyebrow}
+      {/* Swiss-editorial header */}
+      <div className="flex items-center justify-between border-b border-white/10 pb-4">
+        <p className="font-mono-tech text-xs font-medium uppercase tracking-[0.2em] text-[#2dd4bf]">
+          {section.indexLabel}
         </p>
-        <h2 className="font-serif-editorial mt-3 text-3xl font-normal tracking-[-0.02em] text-[#f8fafc] leading-[1.12] sm:text-5xl">
-          <span className="block">{section.titleLine1}</span>
-          <span className="signature-gradient-italic block">
-            {section.titleLine2Italic}
-          </span>
-        </h2>
-        <ScrollWordReveal
-          text={section.subtitle}
-          offsetStart="start 0.88"
-          offsetEnd="start 0.44"
-          data-cursor="text"
-          className="mt-4 text-[15px] leading-relaxed text-[#cbd5e1] sm:text-base"
-        />
+        <span className="font-mono-tech tabular-nums text-xs text-[#94a3b8]">
+          {section.countLabel}
+        </span>
       </div>
 
-      {/* 2-Column Asymmetric Interactive Split Showcases */}
-      <div className="mt-14 space-y-16 sm:mt-20 sm:space-y-24">
+      {/* Editorial Case Study Showcases */}
+      <div className="mt-12 space-y-20 sm:mt-16 sm:space-y-28">
         {projects.map((project, idx) => {
-          const palette = THEME_ACCENTS[project.themeKey];
-          const sandboxLeft = idx === 1;
+          const accentClass = INDEX_ACCENTS[project.themeKey];
+          const stageLeft = idx === 1;
 
           return (
-            <div
+            <article
               key={project.id}
               id={`project-${project.id}`}
               data-theme={project.themeKey}
-              className="grid grid-cols-1 items-center gap-6 lg:grid-cols-12 lg:gap-8"
+              className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-12"
             >
-              {/* Editorial Details Card */}
-              <SpotlightCard
-                accentColor={palette.spotlight}
-                className={`p-6 sm:p-8 lg:col-span-6 ${
-                  sandboxLeft ? "lg:order-2" : "lg:order-1"
+              {/* Browser Window Stage (~58% width) */}
+              <div
+                className={`lg:col-span-7 ${
+                  stageLeft ? "lg:order-1" : "lg:order-2"
                 }`}
               >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-3">
-                    <span
-                      className={`font-mono-tech text-sm font-semibold ${palette.indexColor}`}
-                    >
-                      <ScrambleText text={project.index} />
-                    </span>
-                    <span className="h-3 w-[1px] bg-white/15" aria-hidden="true" />
-                    <span
-                      className={`font-mono-tech text-xs uppercase tracking-wider ${palette.contextColor}`}
-                    >
-                      {project.context}
-                    </span>
-                  </div>
-                  <span className="font-mono-tech tabular-nums text-xs text-[#94a3b8]">
-                    {project.period}
+                <ProjectBrowserStage
+                  project={project}
+                  hasPreviewImage={Boolean(availableProjectImages[project.id])}
+                  section={section}
+                  locale={locale}
+                />
+              </div>
+
+              {/* Compact Unboxed Editorial Info (~42% width) */}
+              <div
+                className={`lg:col-span-5 ${
+                  stageLeft ? "lg:order-2" : "lg:order-1"
+                }`}
+              >
+                <div className="font-mono-tech flex flex-wrap items-center gap-2 text-xs text-[#94a3b8]">
+                  <span className={`font-semibold ${accentClass}`}>
+                    <ScrambleText text={project.index} />
                   </span>
+                  <span aria-hidden="true">—</span>
+                  <span className="text-[#cbd5e1]">{project.context}</span>
+                  <span aria-hidden="true">•</span>
+                  <span className="tabular-nums">{project.period}</span>
                 </div>
 
-                <h3 className="font-serif-editorial mt-4 text-2xl font-medium text-[#f8fafc] sm:text-3xl">
+                <h2 className="font-serif-editorial mt-3 text-2xl font-normal tracking-[-0.015em] text-[#f8fafc] leading-[1.18] sm:text-[2rem]">
                   {project.title}
-                </h3>
-                <p className={`mt-1 text-sm font-medium ${palette.subtitleColor}`}>
+                </h2>
+                <p className={`mt-1.5 text-sm font-medium ${accentClass}`}>
                   {project.subtitle}
                 </p>
 
                 <p
                   data-cursor="text"
-                  className="mt-4 text-[15px] leading-[1.72] text-[#e2e8f0] sm:text-base"
+                  className="mt-4 text-[15px] leading-[1.74] text-[#cbd5e1] sm:text-base"
                 >
                   {project.summary}
                 </p>
 
-                <ul className="mt-4 space-y-2 border-t border-white/10 pt-4">
-                  {project.highlights.map((item, hIdx) => (
-                    <li
-                      key={hIdx}
-                      className="flex items-start gap-2.5 text-sm leading-relaxed text-[#cbd5e1]"
-                    >
-                      <span
-                        aria-hidden="true"
-                        className={`mt-2 h-1.5 w-1.5 shrink-0 rounded-full ${palette.bulletColor}`}
-                      />
-                      <span>{item}</span>
-                    </li>
-                  ))}
-                </ul>
-
+                {/* Minimal inline tech tags (max 5) */}
                 <div className="mt-5 flex flex-wrap gap-1.5">
-                  {project.stack.map((tech) => (
+                  {project.stack.slice(0, 5).map((tech) => (
                     <span
                       key={tech}
-                      className="font-mono-tech rounded-full border border-white/12 bg-white/[0.05] px-3 py-1 text-xs font-medium text-[#e2e8f0]"
+                      className="font-mono-tech rounded-full border border-white/12 bg-white/[0.04] px-3 py-1 text-[11px] font-medium text-[#cbd5e1]"
                     >
                       {tech}
                     </span>
                   ))}
                 </div>
 
-                <div className="mt-6 flex flex-wrap items-center gap-2.5 border-t border-white/10 pt-5">
-                  <button
-                    type="button"
-                    data-cursor="inspect"
-                    onClick={() => onOpenProject(project.id)}
-                    className="alabaster-cta flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-full px-4 text-xs font-semibold sm:text-sm"
-                  >
-                    <ScrambleText text={section.inspectLabel} />
-                    <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-                  </button>
-
+                {/* Clean Editorial Actions */}
+                <div className="mt-7 flex flex-wrap items-center gap-4 border-t border-white/10 pt-5">
                   <a
                     href={project.liveUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     data-cursor="live"
-                    className="obsidian-pill flex min-h-[44px] items-center gap-1.5 rounded-full px-4 text-xs font-medium text-[#f8fafc] transition-colors hover:border-[#2dd4bf]/40 hover:bg-white/[0.08] sm:text-sm"
+                    className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-semibold text-[#f8fafc] transition-colors hover:text-[#2dd4bf]"
                   >
                     <ExternalLink className="h-3.5 w-3.5 text-[#2dd4bf]" aria-hidden="true" />
                     <span>{section.liveLabel}</span>
+                    <ArrowUpRight className="h-3.5 w-3.5 opacity-70" aria-hidden="true" />
                   </a>
 
                   <a
@@ -175,32 +134,24 @@ export function ProjectsAct({
                     target="_blank"
                     rel="noopener noreferrer"
                     data-cursor="live"
-                    className="obsidian-pill flex min-h-[44px] items-center gap-1.5 rounded-full px-4 text-xs font-medium text-[#e2e8f0] transition-colors hover:border-white/25 hover:text-[#f8fafc] sm:text-sm"
+                    className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-medium text-[#cbd5e1] transition-colors hover:text-[#f8fafc]"
                   >
                     <GitHubIcon className="h-3.5 w-3.5" />
                     <span>{section.githubLabel}</span>
                   </a>
-                </div>
-              </SpotlightCard>
 
-              {/* Playable Client-Side Mini-Sandbox */}
-              <div
-                data-sandbox="true"
-                className={`lg:col-span-6 ${
-                  sandboxLeft ? "lg:order-1" : "lg:order-2"
-                }`}
-              >
-                {project.themeKey === "merchant" && (
-                  <MerchantVisionSandbox copy={section.merchantSandbox} />
-                )}
-                {project.themeKey === "studio" && (
-                  <StudioPipelineSandbox copy={section.studioSandbox} />
-                )}
-                {project.themeKey === "dandan" && (
-                  <DanDanOnnxSandbox copy={section.dandanSandbox} />
-                )}
+                  <button
+                    type="button"
+                    data-cursor="inspect"
+                    onClick={() => onOpenProject(project.id)}
+                    className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-full border border-white/14 bg-white/[0.05] px-4 text-xs font-medium text-[#f8fafc] transition-colors hover:border-[#2dd4bf]/55 hover:bg-white/[0.1]"
+                  >
+                    <BookOpen className="h-3.5 w-3.5 text-[#fbbf24]" aria-hidden="true" />
+                    <ScrambleText text={section.caseStudyLabel} />
+                  </button>
+                </div>
               </div>
-            </div>
+            </article>
           );
         })}
       </div>

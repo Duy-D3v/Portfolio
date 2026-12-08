@@ -23,6 +23,7 @@ interface FloatingNavProps {
 
 const PROGRESS_BAR_GRADIENTS: Record<SectionThemeKey, string> = {
   hero: "linear-gradient(90deg, #2dd4bf 0%, #fbbf24 100%)",
+  about: "linear-gradient(90deg, #2dd4bf 0%, #38bdf8 100%)",
   merchant: "linear-gradient(90deg, #f59e0b 0%, #34d399 100%)",
   studio: "linear-gradient(90deg, #38bdf8 0%, #60a5fa 100%)",
   dandan: "linear-gradient(90deg, #a78bfa 0%, #f472b6 100%)",
@@ -62,6 +63,7 @@ export function FloatingNav({
   }, []);
 
   const navLinks = [
+    { href: "#about", label: content.about, match: ["about"] },
     { href: "#projects", label: content.projects, match: ["merchant", "studio", "dandan"] },
     { href: "#skills", label: content.skills, match: ["skills"] },
     { href: "#credentials", label: content.credentials, match: ["credentials"] },

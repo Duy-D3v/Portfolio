@@ -294,6 +294,7 @@ const SECTION_THEMES: Record<
   4: { primary: [0.176, 0.831, 0.749], secondary: [0.220, 0.741, 0.973], ringSpeedMul: 1.1, ringTilt: 0.15 },   // Skills: Teal Matrix
   5: { primary: [0.984, 0.749, 0.141], secondary: [0.376, 0.647, 0.980], ringSpeedMul: 0.75, ringTilt: -0.15 }, // Credentials: Champagne + Sapphire
   6: { primary: [0.176, 0.831, 0.749], secondary: [0.984, 0.749, 0.141], ringSpeedMul: 0.8, ringTilt: 0.0 },    // Contact: Calm Teal + Amber
+  7: { primary: [0.176, 0.831, 0.749], secondary: [0.220, 0.741, 0.973], ringSpeedMul: 0.85, ringTilt: -0.1 },  // About: Restraint Teal + Cyan
 };
 
 const OVERRIDE_THEMES: Record<
@@ -345,12 +346,13 @@ interface ChoreographyPose {
 
 const CHOREOGRAPHY: ChoreographyPose[] = [
   { t: 0.0, x: 2.15, y: -0.12, z: 0.0, scale: 0.96, opacity: 1.0 },
-  { t: 0.22, x: 2.35, y: 0.1, z: -0.5, scale: 0.82, opacity: 0.46 },
-  { t: 0.36, x: -2.35, y: 0.1, z: -0.5, scale: 0.82, opacity: 0.46 },
-  { t: 0.50, x: 2.35, y: 0.05, z: -0.5, scale: 0.84, opacity: 0.48 },
-  { t: 0.68, x: 2.75, y: -1.1, z: -1.2, scale: 0.66, opacity: 0.34 },
-  { t: 0.84, x: -2.7, y: -1.1, z: -1.25, scale: 0.65, opacity: 0.34 },
-  { t: 1.0, x: 2.45, y: -1.05, z: -1.1, scale: 0.66, opacity: 0.34 },
+  { t: 0.13, x: 2.65, y: -0.65, z: -0.9, scale: 0.72, opacity: 0.36 },
+  { t: 0.27, x: 2.35, y: 0.1, z: -0.5, scale: 0.80, opacity: 0.44 },
+  { t: 0.42, x: -2.35, y: 0.1, z: -0.5, scale: 0.80, opacity: 0.44 },
+  { t: 0.57, x: 2.35, y: 0.05, z: -0.5, scale: 0.82, opacity: 0.46 },
+  { t: 0.73, x: 2.75, y: -1.1, z: -1.2, scale: 0.65, opacity: 0.32 },
+  { t: 0.88, x: -2.7, y: -1.1, z: -1.25, scale: 0.64, opacity: 0.32 },
+  { t: 1.0, x: 2.45, y: -1.05, z: -1.1, scale: 0.64, opacity: 0.32 },
 ];
 
 function samplePose(scroll: number, isMobile: boolean) {
@@ -751,9 +753,9 @@ function LiquidNeuralCoreRig({ isMobile }: { isMobile: boolean }) {
     }
 
     // Project morphs
-    const p1Weight = bandWeight(scroll, 0.22, 0.085);
-    const p2Weight = bandWeight(scroll, 0.36, 0.085);
-    const p3Weight = bandWeight(scroll, 0.50, 0.09);
+    const p1Weight = bandWeight(scroll, 0.27, 0.085);
+    const p2Weight = bandWeight(scroll, 0.42, 0.085);
+    const p3Weight = bandWeight(scroll, 0.57, 0.09);
 
     if (scannerRingRef.current && scannerMatRef.current) {
       scannerRingRef.current.visible = p1Weight > 0.01;

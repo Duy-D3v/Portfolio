@@ -21,8 +21,10 @@ import {
   setSectionThemeIndex,
   triggerImpulse,
 } from "@/lib/sceneSignals";
+import type { AvailableAssets } from "@/app/page";
 import { FloatingNav } from "./FloatingNav";
 import { HeroAct } from "./HeroAct";
+import { AboutAct } from "./AboutAct";
 import { ProjectsAct } from "./ProjectsAct";
 import { ProjectModal } from "./ProjectModal";
 import { SkillsAct } from "./SkillsAct";
@@ -44,6 +46,7 @@ const SpatialCoreScene = dynamic(
 
 const THEME_TO_INDEX: Record<SectionThemeKey, number> = {
   hero: 0,
+  about: 7,
   merchant: 1,
   studio: 2,
   dandan: 3,
@@ -54,6 +57,8 @@ const THEME_TO_INDEX: Record<SectionThemeKey, number> = {
 
 const AMBIENT_WASHES: Record<SectionThemeKey, string> = {
   hero: "radial-gradient(54% 48% at 72% 45%, rgba(45,212,191,0.11) 0%, transparent 68%), radial-gradient(42% 40% at 56% 52%, rgba(251,191,36,0.06) 0%, transparent 70%)",
+  about:
+    "radial-gradient(50% 45% at 22% 42%, rgba(45,212,191,0.08) 0%, transparent 68%), radial-gradient(45% 45% at 78% 60%, rgba(251,191,36,0.06) 0%, transparent 70%)",
   merchant:
     "radial-gradient(54% 48% at 74% 46%, rgba(245,158,11,0.12) 0%, transparent 68%), radial-gradient(45% 45% at 24% 62%, rgba(52,211,153,0.08) 0%, transparent 70%)",
   studio:
@@ -70,6 +75,7 @@ const AMBIENT_WASHES: Record<SectionThemeKey, string> = {
 
 const GRID_ACCENTS: Record<SectionThemeKey, string> = {
   hero: "rgba(45, 212, 191, 0.95)",
+  about: "rgba(45, 212, 191, 0.9)",
   merchant: "rgba(251, 191, 36, 0.95)",
   studio: "rgba(56, 189, 248, 0.95)",
   dandan: "rgba(167, 139, 250, 0.95)",
@@ -88,7 +94,13 @@ const CORE_THEME_GRID_COLORS = [
 const INTERACTIVE_CLICK_SELECTOR =
   "a, button, input, textarea, select, label, [role='button'], [role='dialog'], [role='listbox'], [data-interactive='true'], [data-sandbox='true']";
 
-export function PortfolioExperience() {
+interface PortfolioExperienceProps {
+  availableAssets: AvailableAssets;
+}
+
+export function PortfolioExperience({
+  availableAssets,
+}: PortfolioExperienceProps) {
   const [locale, setLocale] = useState<Locale>("vi");
   const [activeTheme, setActiveTheme] = useState<SectionThemeKey>("hero");
   const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
@@ -365,9 +377,16 @@ export function PortfolioExperience() {
             onNavigateHash={handleNavigateHash}
           />
 
+          <AboutAct
+            section={dictionary.aboutSection}
+            hasAvatar={availableAssets.avatar}
+          />
+
           <ProjectsAct
             section={dictionary.projectsSection}
             projects={dictionary.projects}
+            locale={locale}
+            availableProjectImages={availableAssets.projects}
             onOpenProject={handleOpenProject}
           />
 

@@ -2,6 +2,7 @@ export type Locale = "vi" | "en";
 
 export type SectionThemeKey =
   | "hero"
+  | "about"
   | "merchant"
   | "studio"
   | "dandan"
@@ -21,10 +22,17 @@ export interface ProjectItem {
   period: string;
   stack: string[];
   liveUrl: string;
+  displayHost: string;
+  previewImage: string;
   githubUrl: string;
   summary: string;
   highlights: string[];
   architectureNote: string;
+}
+
+export interface AboutFactItem {
+  label: string;
+  value: string;
 }
 
 export interface SkillGroup {
@@ -62,6 +70,7 @@ export interface CertificationItem {
 export interface PortfolioDictionary {
   nav: {
     brand: string;
+    about: string;
     projects: string;
     skills: string;
     credentials: string;
@@ -69,21 +78,27 @@ export interface PortfolioDictionary {
     downloadCv: string;
   };
   hero: {
-    eyebrow: string;
-    headlineLine1: string;
-    headlineLine2Italic: string;
+    displayName: string;
+    roleSubtitle: string;
     intro: string;
     primaryCta: string;
     secondaryCta: string;
     contactCta: string;
     statusText: string;
-    statPills: { id: string; label: string; value: string; target: string }[];
+  };
+  aboutSection: {
+    indexLabel: string;
+    heading: string;
+    locationBadge: string;
+    paragraphs: [string, string];
+    facts: AboutFactItem[];
   };
   projectsSection: {
-    eyebrow: string;
-    titleLine1: string;
-    titleLine2Italic: string;
-    subtitle: string;
+    indexLabel: string;
+    countLabel: string;
+    previewTabLabel: string;
+    demoTabLabel: string;
+    caseStudyLabel: string;
     inspectLabel: string;
     liveLabel: string;
     githubLabel: string;
@@ -134,10 +149,7 @@ export interface PortfolioDictionary {
   };
   projects: ProjectItem[];
   skillsSection: {
-    eyebrow: string;
-    titleLine1: string;
-    titleLine2Italic: string;
-    subtitle: string;
+    indexLabel: string;
     filters: { key: SkillFilterKey; label: string }[];
     usedInPrefix: string;
     inspectProjectHint: string;
@@ -148,10 +160,7 @@ export interface PortfolioDictionary {
     groups: SkillGroup[];
   };
   credentialsSection: {
-    eyebrow: string;
-    titleLine1: string;
-    titleLine2Italic: string;
-    subtitle: string;
+    indexLabel: string;
     educationTitle: string;
     education: {
       university: string;
@@ -172,7 +181,7 @@ export interface PortfolioDictionary {
     certifications: CertificationItem[];
   };
   contactFinale: {
-    eyebrow: string;
+    indexLabel: string;
     headlineLine1: string;
     headlineLine2Italic: string;
     subtitle: string;
@@ -191,6 +200,8 @@ export interface PortfolioDictionary {
     githubHandle: string;
     locationLabel: string;
     location: string;
+    studioHost: string;
+    studioUrl: string;
     footerLine: string;
   };
 }
@@ -199,22 +210,29 @@ export const SKILL_PROJECT_LINKS: Record<
   string,
   { projectId: string; projectName: string }
 > = {
-  "Next.js": { projectId: "merchant-ai-copilot", projectName: "Merchant AI Copilot & DanDan" },
+  "Next.js": { projectId: "merchant-ai-copilot", projectName: "Merchant AI Copilot" },
   "ONNX Runtime Web": { projectId: "dandan-ai", projectName: "DanDan AI" },
   Python: { projectId: "duydev-studio", projectName: "DuyDev Studio" },
   Docker: { projectId: "duydev-studio", projectName: "DuyDev Studio" },
   "Ubuntu Linux": { projectId: "duydev-studio", projectName: "DuyDev Studio" },
   "Tailscale VPN": { projectId: "duydev-studio", projectName: "DuyDev Studio" },
-  Supabase: { projectId: "merchant-ai-copilot", projectName: "Merchant AI Copilot & DanDan" },
+  Supabase: { projectId: "merchant-ai-copilot", projectName: "Merchant AI & DanDan" },
+  Vercel: { projectId: "merchant-ai-copilot", projectName: "Merchant AI & DanDan" },
   "Prompt & Context Engineering": { projectId: "merchant-ai-copilot", projectName: "Merchant AI Copilot" },
   MCP: { projectId: "dandan-ai", projectName: "Agentic Workflows" },
+  "Viết Agent Skills Rules": { projectId: "dandan-ai", projectName: "Agentic Workflows" },
   "Agent Skills Rules": { projectId: "dandan-ai", projectName: "Agentic Workflows" },
+  "Điều phối Multi-Agent": { projectId: "dandan-ai", projectName: "DanDan AI" },
+  "Multi-Agent Orchestration": { projectId: "dandan-ai", projectName: "DanDan AI" },
+  SQL: { projectId: "merchant-ai-copilot", projectName: "Supabase PostgreSQL" },
+  "Git / GitHub": { projectId: "duydev-studio", projectName: "DuyDev Studio" },
 };
 
 export const PORTFOLIO_DATA: Record<Locale, PortfolioDictionary> = {
   vi: {
     nav: {
       brand: "DuyDev",
+      about: "Giới thiệu",
       projects: "Dự án",
       skills: "Kỹ năng",
       credentials: "Học vấn",
@@ -222,27 +240,36 @@ export const PORTFOLIO_DATA: Record<Locale, PortfolioDictionary> = {
       downloadCv: "Tải CV",
     },
     hero: {
-      eyebrow: "AI SYSTEMS & AGENT ENGINEER • UIT GPA 8.35/10",
-      headlineLine1: "Xây dựng AI thực chiến.",
-      headlineLine2Italic: "Tinh gọn & có chiều sâu.",
+      displayName: "Đặng Hoàng Anh Duy",
+      roleSubtitle: "AI Systems & Full-Stack Engineer",
       intro:
-        "Mình là Đặng Hoàng Anh Duy — sinh viên năm hai ngành Công nghệ Thông tin tại UIT – ĐHQG-TP.HCM. Mình phát triển sản phẩm web AI thực tiễn, AI chạy cục bộ ưu tiên quyền riêng tư (ONNX), xác thực AI Vision và hệ thống điều phối Multi-Agent hướng tới các đội ngũ AI Healthcare & Applied AI.",
-      primaryCta: "Khám phá dự án",
+        "Sinh viên năm 2 CNTT tại UIT (GPA 8.35). Mình xây dựng các sản phẩm web tích hợp AI Vision, mô hình ONNX chạy cục bộ và hệ thống Multi-Agent thực tế.",
+      primaryCta: "Xem dự án",
       secondaryCta: "Tải CV",
-      contactCta: "Liên hệ",
-      statusText: "Sẵn sàng thực tập AI / Applied AI • TP.HCM (GMT+7)",
-      statPills: [
-        { id: "gpa", label: "Học thuật", value: "GPA 8.35/10 UIT", target: "credentials" },
-        { id: "systems", label: "Triển khai", value: "3 Deployed AI Systems", target: "projects" },
-        { id: "edge", label: "Chuyên sâu", value: "On-Device ONNX & Multi-Agent", target: "skills" },
+      contactCta: "Email",
+      statusText: "Đang tìm cơ hội Thực tập AI / Applied AI • TP.HCM",
+    },
+    aboutSection: {
+      indexLabel: "01 / Giới thiệu",
+      heading: "Tập trung vào sản phẩm AI dùng được thật, không phải demo trình diễn.",
+      locationBadge: "UIT • Ho Chi Minh City",
+      paragraphs: [
+        "Là sinh viên năm 2 ngành Công nghệ Thông tin tại UIT – ĐHQG TP.HCM, mình quan tâm đến điểm giao nhau giữa kỹ thuật hệ thống và AI ứng dụng: làm sao để mô hình chạy nhanh, kiểm soát chi phí và tôn trọng quyền riêng tư của người dùng.",
+        "Từ việc phát hiện biên lai chuyển khoản chỉnh sửa bằng AI Vision cho tiểu thương, chạy mô hình ONNX trực tiếp trên trình duyệt để ẩn danh dữ liệu nhạy cảm cho DanDan AI, đến tự đóng gói hơn 65 công cụ xử lý tài liệu trên máy chủ Ubuntu Linux qua Docker và Tailscale VPN.",
+      ],
+      facts: [
+        { label: "Đại học", value: "UIT – ĐHQG TP.HCM (CNTT, 2025 – Nay)" },
+        { label: "GPA", value: "8.35 / 10.0 (OOP 9.5/10)" },
+        { label: "Định hướng", value: "Applied AI, AI Healthcare, Agent Workflows" },
+        { label: "Hạ tầng cá nhân", value: "Ubuntu Server • Docker • Tailscale VPN" },
       ],
     },
     projectsSection: {
-      eyebrow: "FLAGSHIP PROJECTS • 01 — 03",
-      titleLine1: "Ba sản phẩm AI & hệ thống",
-      titleLine2Italic: "trực quan & kiểm chứng được.",
-      subtitle:
-        "Mỗi dự án đi kèm một mô phỏng tương tác trực tiếp ngay trên trình duyệt — thử quét biên lai AI Vision, theo dõi luồng worker Docker hoặc kiểm tra bộ lọc ẩn danh PII cục bộ.",
+      indexLabel: "02 / Dự án tiêu biểu",
+      countLabel: "(03)",
+      previewTabLabel: "Giao diện thực tế",
+      demoTabLabel: "Thử tương tác",
+      caseStudyLabel: "Đọc Case Study",
       inspectLabel: "Chi tiết kiến trúc",
       liveLabel: "Trải nghiệm Live",
       githubLabel: "GitHub",
@@ -365,6 +392,8 @@ export const PORTFOLIO_DATA: Record<Locale, PortfolioDictionary> = {
         period: "11/2026",
         stack: ["Next.js", "TypeScript", "Supabase", "AI Vision"],
         liveUrl: "https://merchant-ai-copilot.vercel.app",
+        displayHost: "merchant-ai-copilot.vercel.app",
+        previewImage: "/images/projects/merchant-ai.png",
         githubUrl: "https://github.com/Duy-D3v",
         summary:
           "Trợ lý bán hàng cho phép tiểu thương xác thực biên lai chuyển khoản ngân hàng bằng AI Vision trước khi chốt đơn, kết hợp tạo đơn hàng đa phương thức từ văn bản tự nhiên, giọng nói và ảnh viết tay.",
@@ -393,6 +422,8 @@ export const PORTFOLIO_DATA: Record<Locale, PortfolioDictionary> = {
           "Tailscale VPN",
         ],
         liveUrl: "https://studio.duydev.cloud",
+        displayHost: "studio.duydev.cloud",
+        previewImage: "/images/projects/duydev-studio.png",
         githubUrl: "https://github.com/Duy-D3v",
         summary:
           "Bộ công cụ web hợp nhất hơn 65 quy trình chuyển đổi tệp đa định dạng, gộp/nén/mã hóa PDF, tạo và quét mã QR cùng các tiện ích media đa nền tảng; đóng gói container và tự vận hành trên máy chủ Ubuntu cá nhân.",
@@ -420,6 +451,8 @@ export const PORTFOLIO_DATA: Record<Locale, PortfolioDictionary> = {
           "Google OAuth",
         ],
         liveUrl: "https://dandanait.vercel.app",
+        displayHost: "dandanait.vercel.app",
+        previewImage: "/images/projects/dandan.png",
         githubUrl: "https://github.com/Duy-D3v",
         summary:
           "Trợ lý AI cá nhân chạy mô hình ONNX cục bộ trực tiếp trên trình duyệt để cảnh báo tin nhắn lừa đảo và ẩn danh thông tin định danh (PII) trước khi gọi API đám mây, kèm OCR hóa đơn chi tiêu và đồng bộ hai chiều Google Calendar & Gmail.",
@@ -433,11 +466,7 @@ export const PORTFOLIO_DATA: Record<Locale, PortfolioDictionary> = {
       },
     ],
     skillsSection: {
-      eyebrow: "ENGINEERING MATRIX & AGENT TRACE",
-      titleLine1: "Năng lực kỹ thuật",
-      titleLine2Italic: "& vòng lặp Multi-Agent.",
-      subtitle:
-        "Lọc theo từng nhóm công nghệ, chạm vào thẻ kỹ năng để xem dự án ứng dụng thực tế hoặc chạy lại luồng điều phối MCP.",
+      indexLabel: "03 / Năng lực & Công nghệ",
       filters: [
         { key: "all", label: "Tất cả" },
         { key: "agent", label: "AI Agent & LLM" },
@@ -487,6 +516,7 @@ export const PORTFOLIO_DATA: Record<Locale, PortfolioDictionary> = {
             "Thiết kế ngữ cảnh, chuẩn hóa công cụ và điều phối nhiều agent hoàn thành chuỗi tác vụ phức tạp.",
           items: [
             "Prompt & Context Engineering",
+            "ONNX Runtime Web",
             "MCP",
             "Viết Agent Skills Rules",
             "Điều phối Multi-Agent",
@@ -541,11 +571,7 @@ export const PORTFOLIO_DATA: Record<Locale, PortfolioDictionary> = {
       ],
     },
     credentialsSection: {
-      eyebrow: "ACADEMIC, TIMELINE & CERTIFICATIONS",
-      titleLine1: "Nền tảng học thuật,",
-      titleLine2Italic: "cuộc thi & chứng chỉ.",
-      subtitle:
-        "Chỉ số học tập tại UIT, dòng thời gian thi đấu công nghệ và các chứng chỉ chuyên môn được kiểm chứng.",
+      indexLabel: "04 / Kinh nghiệm, Học vấn & Chứng chỉ",
       educationTitle: "Học vấn",
       education: {
         university:
@@ -634,12 +660,12 @@ export const PORTFOLIO_DATA: Record<Locale, PortfolioDictionary> = {
       ],
     },
     contactFinale: {
-      eyebrow: "CONTACT & RESUME",
-      headlineLine1: "Sẵn sàng đồng hành",
-      headlineLine2Italic: "cùng đội ngũ AI.",
+      indexLabel: "05 / Liên hệ",
+      headlineLine1: "Cùng tạo ra thứ gì đó",
+      headlineLine2Italic: "có giá trị.",
       subtitle:
         "Tìm kiếm cơ hội Thực tập sinh / Junior ở mảng AI Systems, Applied AI và AI Healthcare — nơi chất lượng kỹ thuật và quyền riêng tư dữ liệu được đặt lên hàng đầu.",
-      cvLabel: "Tải CV",
+      cvLabel: "Tải CV (PDF)",
       cvHref: "/DangHoangAnhDuy_CV.pdf",
       copyLabel: "Sao chép",
       copiedLabel: "Đã chép",
@@ -654,40 +680,52 @@ export const PORTFOLIO_DATA: Record<Locale, PortfolioDictionary> = {
       githubHandle: "github.com/Duy-D3v",
       locationLabel: "Khu vực",
       location: "Quận 12, TP.HCM",
+      studioHost: "studio.duydev.cloud",
+      studioUrl: "https://studio.duydev.cloud",
       footerLine: "© 2026 Đặng Hoàng Anh Duy",
     },
   },
   en: {
     nav: {
       brand: "DuyDev",
-      projects: "Projects",
-      skills: "Skills",
+      about: "About",
+      projects: "Work",
+      skills: "Stack",
       credentials: "Credentials",
       contact: "Contact",
       downloadCv: "Download CV",
     },
     hero: {
-      eyebrow: "AI SYSTEMS & AGENT ENGINEER • UIT GPA 8.35/10",
-      headlineLine1: "Applied AI systems.",
-      headlineLine2Italic: "Built with depth.",
+      displayName: "Đặng Hoàng Anh Duy",
+      roleSubtitle: "AI Systems & Full-Stack Engineer",
       intro:
-        "I'm Đặng Hoàng Anh Duy — a second-year IT student at UIT – VNU-HCM building practical AI web products, privacy-first on-device AI (ONNX), AI Vision verification, and Multi-Agent workflows tailored for AI Healthcare & Applied AI teams.",
-      primaryCta: "Explore Projects",
+        "2nd-year IT student at UIT (GPA 8.35). I build applied AI web products, privacy-first browser ONNX models, and practical Multi-Agent systems.",
+      primaryCta: "Selected Work",
       secondaryCta: "Download CV",
-      contactCta: "Contact",
-      statusText: "Open for AI / Applied AI Internships • HCMC (GMT+7)",
-      statPills: [
-        { id: "gpa", label: "Academics", value: "GPA 8.35/10 UIT", target: "credentials" },
-        { id: "systems", label: "Shipped", value: "3 Deployed AI Systems", target: "projects" },
-        { id: "edge", label: "Specialty", value: "On-Device ONNX & Multi-Agent", target: "skills" },
+      contactCta: "Email",
+      statusText: "Open to AI / Applied AI Internships • HCMC",
+    },
+    aboutSection: {
+      indexLabel: "01 / About",
+      heading: "Building practical AI software that holds up outside a demo slide.",
+      locationBadge: "UIT • Ho Chi Minh City",
+      paragraphs: [
+        "As a second-year Information Technology student at UIT – VNU-HCM, I focus on the intersection of reliable web engineering and applied AI—making inference fast, auditable, and respectful of user privacy.",
+        "My work ranges from detecting tampered transfer receipts with AI Vision for small merchants, to running ONNX models directly inside the browser to redact PII before cloud calls, and self-hosting 65+ document pipelines on Ubuntu Linux with Docker and Tailscale VPN.",
+      ],
+      facts: [
+        { label: "University", value: "UIT – VNU-HCM (IT, 2025 – Present)" },
+        { label: "GPA", value: "8.35 / 10.0 (OOP 9.5/10)" },
+        { label: "Focus", value: "Applied AI, AI Healthcare, Agent Workflows" },
+        { label: "Self-Hosted Infra", value: "Ubuntu Server • Docker • Tailscale VPN" },
       ],
     },
     projectsSection: {
-      eyebrow: "FLAGSHIP PROJECTS • 01 — 03",
-      titleLine1: "Three shipped AI &",
-      titleLine2Italic: "interactive systems.",
-      subtitle:
-        "Each project pairs architectural notes with a playable browser-native simulator — test AI Vision receipt auditing, trace Docker worker pipelines, or inspect in-browser ONNX PII redaction.",
+      indexLabel: "02 / Selected Work",
+      countLabel: "(03)",
+      previewTabLabel: "Product Preview",
+      demoTabLabel: "Interactive Demo",
+      caseStudyLabel: "Read Case Study",
       inspectLabel: "Architecture Details",
       liveLabel: "Live Demo",
       githubLabel: "GitHub",
@@ -810,6 +848,8 @@ export const PORTFOLIO_DATA: Record<Locale, PortfolioDictionary> = {
         period: "11/2026",
         stack: ["Next.js", "TypeScript", "Supabase", "AI Vision"],
         liveUrl: "https://merchant-ai-copilot.vercel.app",
+        displayHost: "merchant-ai-copilot.vercel.app",
+        previewImage: "/images/projects/merchant-ai.png",
         githubUrl: "https://github.com/Duy-D3v",
         summary:
           "AI-powered merchant assistant performing AI Vision bank-transfer receipt extraction and cross-checking (amount, transaction ID, timestamp, tampering cues) before confirmation alongside multimodal order intake.",
@@ -838,6 +878,8 @@ export const PORTFOLIO_DATA: Record<Locale, PortfolioDictionary> = {
           "Tailscale VPN",
         ],
         liveUrl: "https://studio.duydev.cloud",
+        displayHost: "studio.duydev.cloud",
+        previewImage: "/images/projects/duydev-studio.png",
         githubUrl: "https://github.com/Duy-D3v",
         summary:
           "65+ multi-format file conversions, PDF merge/compress/encrypt, QR generator/scanner, and multi-platform media tools; containerized and self-hosted on a personal Ubuntu server via Docker & Tailscale VPN.",
@@ -865,6 +907,8 @@ export const PORTFOLIO_DATA: Record<Locale, PortfolioDictionary> = {
           "Google OAuth",
         ],
         liveUrl: "https://dandanait.vercel.app",
+        displayHost: "dandanait.vercel.app",
+        previewImage: "/images/projects/dandan.png",
         githubUrl: "https://github.com/Duy-D3v",
         summary:
           "Local client-side ONNX models running directly in-browser to flag scam messages and anonymize PII before calling cloud APIs, paired with OCR expense logging and two-way Google Calendar & Gmail sync.",
@@ -878,11 +922,7 @@ export const PORTFOLIO_DATA: Record<Locale, PortfolioDictionary> = {
       },
     ],
     skillsSection: {
-      eyebrow: "ENGINEERING MATRIX & AGENT TRACE",
-      titleLine1: "Technical capabilities",
-      titleLine2Italic: "& Multi-Agent loop.",
-      subtitle:
-        "Filter by domain, click any core skill badge to inspect where it shipped, or replay the live MCP orchestration trace.",
+      indexLabel: "03 / Capabilities & Stack",
       filters: [
         { key: "all", label: "All" },
         { key: "agent", label: "AI Agent & LLM" },
@@ -932,6 +972,7 @@ export const PORTFOLIO_DATA: Record<Locale, PortfolioDictionary> = {
             "Context structuring, tool protocols, and multi-agent coordination across complex workflows.",
           items: [
             "Prompt & Context Engineering",
+            "ONNX Runtime Web",
             "MCP",
             "Agent Skills Rules",
             "Multi-Agent Orchestration",
@@ -986,11 +1027,7 @@ export const PORTFOLIO_DATA: Record<Locale, PortfolioDictionary> = {
       ],
     },
     credentialsSection: {
-      eyebrow: "ACADEMIC, TIMELINE & CERTIFICATIONS",
-      titleLine1: "University rigor,",
-      titleLine2Italic: "competitions & certifications.",
-      subtitle:
-        "Academic telemetry at UIT paired with an interactive competition timeline and issuer-accented certifications.",
+      indexLabel: "04 / Experience, Education & Certifications",
       educationTitle: "Education",
       education: {
         university:
@@ -1079,12 +1116,12 @@ export const PORTFOLIO_DATA: Record<Locale, PortfolioDictionary> = {
       ],
     },
     contactFinale: {
-      eyebrow: "CONTACT & RESUME",
-      headlineLine1: "Ready to build",
-      headlineLine2Italic: "with your AI team.",
+      indexLabel: "05 / Contact",
+      headlineLine1: "Let's build something",
+      headlineLine2Italic: "meaningful.",
       subtitle:
         "Open to AI Systems, Applied AI, and AI Healthcare Engineering internships — focused on reliable execution and privacy-first design.",
-      cvLabel: "Download CV",
+      cvLabel: "Download CV (PDF)",
       cvHref: "/DangHoangAnhDuy_CV.pdf",
       copyLabel: "Copy",
       copiedLabel: "Copied",
@@ -1099,6 +1136,8 @@ export const PORTFOLIO_DATA: Record<Locale, PortfolioDictionary> = {
       githubHandle: "github.com/Duy-D3v",
       locationLabel: "Location",
       location: "District 12, HCMC",
+      studioHost: "studio.duydev.cloud",
+      studioUrl: "https://studio.duydev.cloud",
       footerLine: "© 2026 Đặng Hoàng Anh Duy",
     },
   },

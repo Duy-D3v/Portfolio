@@ -80,11 +80,20 @@ function PaletteDialog({
       {
         id: "nav-hero",
         group: "navigate",
-        label: isVi ? "Hero — Giới thiệu" : "Hero — Overview",
+        label: isVi ? "Hero — Đặng Hoàng Anh Duy" : "Hero — Đặng Hoàng Anh Duy",
         subtitle: "#top",
-        keywords: "hero top overview gioi thieu home",
+        keywords: "hero top overview home duy",
         icon: <Compass className="h-4 w-4 text-[#2dd4bf]" />,
         run: () => jump("#top"),
+      },
+      {
+        id: "nav-about",
+        group: "navigate",
+        label: isVi ? "01 / Giới thiệu (About)" : "01 / About Me",
+        subtitle: "#about",
+        keywords: "about gioi thieu story uit portrait ledger",
+        icon: <Compass className="h-4 w-4 text-[#38bdf8]" />,
+        run: () => jump("#about"),
       },
       {
         id: "nav-merchant",

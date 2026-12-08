@@ -1,23 +1,16 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { motion, useScroll, useTransform } from "framer-motion";
-import {
-  Award,
-  BadgeCheck,
-  ChevronDown,
-  GraduationCap,
-  Trophy,
-} from "lucide-react";
+import { useState } from "react";
+import { motion } from "framer-motion";
+import { BadgeCheck, ChevronDown, GraduationCap } from "lucide-react";
 import type { PortfolioDictionary } from "@/data/portfolio";
-import { SpotlightCard } from "@/components/ui/SpotlightCard";
 import { TiltCertCard } from "@/components/ui/TiltCertCard";
 
 interface CredentialsActProps {
   section: PortfolioDictionary["credentialsSection"];
 }
 
-function RadialGauge({
+function MicroGauge({
   value,
   max,
   label,
@@ -28,51 +21,51 @@ function RadialGauge({
   label: string;
   strokeHex: string;
 }) {
-  const radius = 38;
+  const radius = 26;
   const circumference = 2 * Math.PI * radius;
   const progress = Math.min(1, Math.max(0, value / max));
   const targetOffset = circumference * (1 - progress);
 
   return (
-    <div className="flex flex-col items-center rounded-2xl border border-white/12 bg-[#060913]/75 p-4 text-center">
-      <div className="relative flex h-24 w-24 items-center justify-center">
-        <svg className="h-24 w-24 -rotate-90" viewBox="0 0 96 96">
+    <div className="flex items-center gap-3.5">
+      <div className="relative flex h-[68px] w-[68px] shrink-0 items-center justify-center">
+        <svg className="h-[68px] w-[68px] -rotate-90" viewBox="0 0 68 68">
           <circle
-            cx="48"
-            cy="48"
+            cx="34"
+            cy="34"
             r={radius}
             fill="none"
-            stroke="rgba(255,255,255,0.09)"
-            strokeWidth="6"
+            stroke="rgba(255,255,255,0.1)"
+            strokeWidth="4.5"
           />
           <motion.circle
-            cx="48"
-            cy="48"
+            cx="34"
+            cy="34"
             r={radius}
             fill="none"
             stroke={strokeHex}
-            strokeWidth="6"
+            strokeWidth="4.5"
             strokeLinecap="round"
             strokeDasharray={circumference}
             initial={{ strokeDashoffset: circumference }}
             whileInView={{ strokeDashoffset: targetOffset }}
             viewport={{ once: true, amount: 0.4 }}
-            transition={{ duration: 1.05, ease: [0.22, 1, 0.36, 1] }}
+            transition={{ duration: 0.95, ease: [0.22, 1, 0.36, 1] }}
           />
         </svg>
-        <div className="absolute inset-0 flex flex-col items-center justify-center">
-          <span
-            style={{ color: strokeHex }}
-            className="font-mono-tech tabular-nums text-lg font-bold"
-          >
-            {value.toFixed(value === 9.5 ? 1 : 2)}
-          </span>
-          <span className="font-mono-tech text-[10px] text-[#94a3b8]">
-            / {max.toFixed(1)}
-          </span>
-        </div>
+        <span
+          style={{ color: strokeHex }}
+          className="font-mono-tech tabular-nums absolute text-sm font-bold"
+        >
+          {value.toFixed(value === 9.5 ? 1 : 2)}
+        </span>
       </div>
-      <span className="mt-2 text-xs font-medium text-[#e2e8f0]">{label}</span>
+      <div>
+        <p className="font-mono-tech tabular-nums text-[11px] text-[#94a3b8]">
+          / {max.toFixed(1)}
+        </p>
+        <p className="text-xs font-medium text-[#f8fafc]">{label}</p>
+      </div>
     </div>
   );
 }
@@ -81,87 +74,47 @@ export function CredentialsAct({ section }: CredentialsActProps) {
   const { education, competitions, certifications } = section;
   const [expandedComp, setExpandedComp] = useState<string>(competitions[0].name);
   const [hoveredCourse, setHoveredCourse] = useState<string | null>(null);
-  const timelineRef = useRef<HTMLDivElement>(null);
-
-  const { scrollYProgress } = useScroll({
-    target: timelineRef,
-    offset: ["start 80%", "end 35%"],
-  });
-  const spineScaleY = useTransform(scrollYProgress, [0, 1], [0.1, 1]);
 
   return (
     <section
       id="credentials"
       data-theme="credentials"
-      className="relative mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 sm:py-24"
+      className="relative mx-auto w-full max-w-6xl px-4 py-20 sm:px-6 sm:py-28"
     >
-      <div className="max-w-2xl">
-        <p className="font-mono-tech text-[11px] font-medium uppercase tracking-[0.2em] text-[#fbbf24]">
-          {section.eyebrow}
+      {/* Swiss-editorial header */}
+      <div className="flex items-center justify-between border-b border-white/10 pb-4">
+        <p className="font-mono-tech text-xs font-medium uppercase tracking-[0.2em] text-[#fbbf24]">
+          {section.indexLabel}
         </p>
-        <h2 className="font-serif-editorial mt-3 text-3xl font-normal tracking-[-0.02em] text-[#f8fafc] leading-[1.12] sm:text-5xl">
-          <span className="block">{section.titleLine1}</span>
-          <span className="signature-gradient-italic block">
-            {section.titleLine2Italic}
-          </span>
-        </h2>
-        <p className="mt-4 text-[15px] leading-relaxed text-[#cbd5e1] sm:text-base">
-          {section.subtitle}
-        </p>
+        <span className="font-mono-tech text-xs text-[#94a3b8]">
+          UIT • 2025–2026
+        </span>
       </div>
 
-      {/* 1. Education: Asymmetric Metric Bento with Animated Radial Gauges */}
-      <div className="mt-10 grid grid-cols-1 gap-5 lg:grid-cols-12 lg:gap-6">
-        <SpotlightCard
-          accentColor="rgba(251, 191, 36, 0.36)"
-          className="flex flex-col justify-between p-6 sm:p-7 lg:col-span-7"
-        >
-          <div>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2.5">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-white/12 bg-white/[0.06] text-[#38bdf8]">
-                  <GraduationCap className="h-5 w-5" aria-hidden="true" />
-                </span>
-                <h3 className="font-serif-editorial text-xl font-medium text-[#f8fafc] sm:text-2xl">
-                  {section.educationTitle}
-                </h3>
-              </div>
-              <span className="font-mono-tech tabular-nums rounded-full border border-white/12 bg-white/[0.05] px-3 py-1 text-xs text-[#2dd4bf]">
+      {/* 1. Compact High-Signal Education Banner */}
+      <div className="border-b border-white/10 py-8 sm:py-10">
+        <div className="flex flex-col justify-between gap-8 lg:flex-row lg:items-center">
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2.5 text-xs text-[#94a3b8]">
+              <span className="inline-flex items-center gap-1.5 font-mono-tech uppercase tracking-wider text-[#38bdf8]">
+                <GraduationCap className="h-3.5 w-3.5" aria-hidden="true" />
+                {section.educationTitle}
+              </span>
+              <span aria-hidden="true">•</span>
+              <span className="font-mono-tech tabular-nums text-[#2dd4bf]">
                 {education.period}
               </span>
             </div>
 
-            <div className="mt-5">
-              <p className="font-serif-editorial text-lg font-medium leading-snug text-[#f8fafc] sm:text-xl">
-                {education.university}
-              </p>
-              <p className="mt-1 text-[15px] text-[#e2e8f0]">
-                {education.faculty} • {education.major}
-              </p>
-            </div>
-
-            {/* Animated SVG Radial Gauges */}
-            <div className="mt-5 grid grid-cols-2 gap-3">
-              <RadialGauge
-                value={parseFloat(education.gpaValue)}
-                max={10}
-                label={education.gpaLabel}
-                strokeHex="#fbbf24"
-              />
-              <RadialGauge
-                value={parseFloat(education.oopValue)}
-                max={10}
-                label={education.oopLabel}
-                strokeHex="#2dd4bf"
-              />
-            </div>
-          </div>
-
-          <div className="mt-5 border-t border-white/10 pt-4">
-            <p className="font-mono-tech text-[11px] uppercase tracking-[0.16em] text-[#94a3b8]">
-              {education.foundationsLabel}
+            <h2 className="font-serif-editorial mt-2 text-2xl font-normal text-[#f8fafc] sm:text-3xl">
+              {education.university}
+            </h2>
+            <p className="mt-1 text-sm text-[#cbd5e1] sm:text-[15px]">
+              {education.faculty} • {education.major}
             </p>
-            <div className="mt-2.5 flex flex-wrap gap-1.5">
+
+            {/* Tight inline core CS subjects row */}
+            <div className="mt-4 flex flex-wrap items-center gap-2">
               {education.foundations.map((course) => (
                 <button
                   key={course.name}
@@ -171,143 +124,122 @@ export function CredentialsAct({ section }: CredentialsActProps) {
                   onMouseLeave={() => setHoveredCourse(null)}
                   onBlur={() => setHoveredCourse(null)}
                   onClick={() => setHoveredCourse(course.focus)}
-                  className="font-mono-tech min-h-[34px] cursor-pointer rounded-full border border-white/12 bg-white/[0.05] px-3 py-1 text-xs text-[#e2e8f0] transition-colors hover:border-[#38bdf8]/50 hover:text-white"
+                  className="font-mono-tech min-h-[34px] cursor-pointer rounded-full border border-white/12 bg-white/[0.04] px-3 py-1 text-xs text-[#cbd5e1] transition-colors hover:border-[#38bdf8]/55 hover:text-[#f8fafc]"
                 >
                   {course.name}
                 </button>
               ))}
             </div>
             {hoveredCourse && (
-              <p className="mt-2 text-xs text-[#38bdf8]">{hoveredCourse}</p>
+              <p className="mt-2.5 text-xs text-[#38bdf8]">{hoveredCourse}</p>
             )}
           </div>
-        </SpotlightCard>
 
-        {/* 2. Activities & Competitions: Scroll-Lit Interactive Vertical Timeline */}
-        <SpotlightCard
-          accentColor="rgba(56, 189, 248, 0.34)"
-          className="p-6 sm:p-7 lg:col-span-5"
-        >
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-white/12 bg-white/[0.06] text-[#fbbf24]">
-                <Trophy className="h-5 w-5" aria-hidden="true" />
-              </span>
-              <div>
-                <h3 className="font-serif-editorial text-xl font-medium text-[#f8fafc] sm:text-2xl">
-                  {section.competitionsTitle}
-                </h3>
-                <p className="text-[11px] text-[#94a3b8]">
-                  {section.competitionsHint}
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <div ref={timelineRef} className="relative mt-6 pl-6">
-            {/* Static track + scroll-lit glowing spine */}
-            <div
-              aria-hidden="true"
-              className="absolute top-2 bottom-2 left-2 w-[2px] rounded-full bg-white/10"
+          {/* Inline Animated SVG Micro-Gauges */}
+          <div className="flex shrink-0 flex-wrap items-center gap-6 sm:gap-8">
+            <MicroGauge
+              value={parseFloat(education.gpaValue)}
+              max={10}
+              label={education.gpaLabel}
+              strokeHex="#fbbf24"
             />
-            <motion.div
-              aria-hidden="true"
-              style={{ scaleY: spineScaleY, transformOrigin: "top" }}
-              className="absolute top-2 bottom-2 left-2 w-[2px] rounded-full bg-gradient-to-b from-[#fbbf24] via-[#2dd4bf] to-[#38bdf8]"
+            <MicroGauge
+              value={parseFloat(education.oopValue)}
+              max={10}
+              label={education.oopLabel}
+              strokeHex="#2dd4bf"
             />
-
-            <ul className="space-y-3">
-              {competitions.map((comp) => {
-                const isOpen = expandedComp === comp.name;
-                return (
-                  <li key={comp.name} className="relative">
-                    <span
-                      aria-hidden="true"
-                      className={`absolute top-4 -left-[21px] h-3 w-3 rounded-full border-2 border-[#060913] transition-colors ${
-                        isOpen
-                          ? "bg-[#fbbf24] shadow-[0_0_12px_rgba(251,191,36,0.85)]"
-                          : "bg-[#2dd4bf]"
-                      }`}
-                    />
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setExpandedComp(isOpen ? "" : comp.name)
-                      }
-                      aria-expanded={isOpen}
-                      className={`w-full cursor-pointer rounded-2xl border p-3.5 text-left transition-colors ${
-                        isOpen
-                          ? "border-[#fbbf24]/40 bg-[#060913]/85"
-                          : "border-white/10 bg-[#060913]/60 hover:border-white/25"
-                      }`}
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-sm font-semibold text-[#f8fafc]">
-                          {comp.name}
-                        </span>
-                        <div className="flex items-center gap-1.5">
-                          <span className="font-mono-tech tabular-nums rounded-full border border-white/12 bg-white/[0.05] px-2 py-0.5 text-[11px] text-[#2dd4bf]">
-                            {comp.year}
-                          </span>
-                          <ChevronDown
-                            className={`h-3.5 w-3.5 text-[#94a3b8] transition-transform ${
-                              isOpen ? "rotate-180 text-[#fbbf24]" : ""
-                            }`}
-                            aria-hidden="true"
-                          />
-                        </div>
-                      </div>
-                      <p className="mt-0.5 text-xs text-[#cbd5e1]">
-                        {comp.focus}
-                      </p>
-
-                      {isOpen && (
-                        <div className="mt-2.5 space-y-1 border-t border-white/10 pt-2.5 text-xs leading-relaxed text-[#e2e8f0]">
-                          <p>{comp.role}</p>
-                          <p className="text-[#fbbf24]">{comp.outcome}</p>
-                        </div>
-                      )}
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
           </div>
-        </SpotlightCard>
+        </div>
       </div>
 
-      {/* 3. Certifications: 3D Perspective Tilt Holographic Cards */}
-      <div className="mt-6">
-        <div className="mb-4 flex items-center gap-2.5">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/12 bg-white/[0.06] text-[#2dd4bf]">
-            <Award className="h-4 w-4" aria-hidden="true" />
-          </span>
-          <h3 className="font-serif-editorial text-xl font-medium text-[#f8fafc] sm:text-2xl">
-            {section.certificationsTitle}
+      {/* 2. Competitions & Tech Events: Swiss-Editorial Hairline List */}
+      <div className="mt-14">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h3 className="font-mono-tech text-xs font-semibold uppercase tracking-[0.18em] text-[#cbd5e1]">
+            {section.competitionsTitle}
           </h3>
+          <span className="text-xs text-[#94a3b8]">
+            {section.competitionsHint}
+          </span>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <ul className="mt-4 divide-y divide-white/10 border-y border-white/10">
+          {competitions.map((comp) => {
+            const isOpen = expandedComp === comp.name;
+            return (
+              <li key={comp.name}>
+                <button
+                  type="button"
+                  onClick={() => setExpandedComp(isOpen ? "" : comp.name)}
+                  aria-expanded={isOpen}
+                  className="group w-full cursor-pointer px-2 py-4 text-left transition-colors hover:bg-white/[0.03] sm:px-3"
+                >
+                  <div className="grid grid-cols-12 items-center gap-2 sm:gap-4">
+                    <span className="font-mono-tech tabular-nums col-span-2 text-xs font-medium text-[#2dd4bf] sm:col-span-1">
+                      {comp.year}
+                    </span>
+                    <span className="col-span-9 text-sm font-semibold text-[#f8fafc] transition-colors group-hover:text-[#fbbf24] sm:col-span-5 sm:text-base">
+                      {comp.name}
+                    </span>
+                    <span className="font-mono-tech col-span-10 col-start-3 text-xs text-[#94a3b8] sm:col-span-5 sm:col-start-auto sm:text-right">
+                      {comp.focus}
+                    </span>
+                    <span className="col-span-1 col-start-12 row-start-1 flex justify-end sm:row-start-auto">
+                      <ChevronDown
+                        className={`h-4 w-4 text-[#94a3b8] transition-transform ${
+                          isOpen ? "rotate-180 text-[#fbbf24]" : ""
+                        }`}
+                        aria-hidden="true"
+                      />
+                    </span>
+                  </div>
+
+                  {isOpen && (
+                    <div className="mt-3 grid grid-cols-12">
+                      <p className="col-span-12 text-xs leading-relaxed text-[#cbd5e1] sm:col-span-11 sm:col-start-2 sm:text-sm">
+                        {comp.role}{" "}
+                        <span className="text-[#fbbf24]">— {comp.outcome}</span>
+                      </p>
+                    </div>
+                  )}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+
+      {/* 3. Certifications: Compact 2x2 Tilt Badges */}
+      <div className="mt-14">
+        <h3 className="font-mono-tech text-xs font-semibold uppercase tracking-[0.18em] text-[#cbd5e1]">
+          {section.certificationsTitle}
+        </h3>
+
+        <div className="mt-4 grid grid-cols-1 gap-3.5 sm:grid-cols-2">
           {certifications.map((cert) => (
             <TiltCertCard
               key={cert.title}
               accentHex={cert.accentHex}
-              className="p-5"
+              className="p-4"
             >
-              <div className="flex h-full flex-col justify-between">
-                <div className="flex items-start gap-2.5">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex min-w-0 items-center gap-2.5">
                   <BadgeCheck
                     style={{ color: cert.accentHex }}
-                    className="mt-0.5 h-4 w-4 shrink-0"
+                    className="h-4 w-4 shrink-0"
                     aria-hidden="true"
                   />
-                  <p className="text-[15px] font-medium leading-snug text-[#f8fafc]">
+                  <p className="truncate text-sm font-medium text-[#f8fafc] sm:text-[15px]">
                     {cert.title}
                   </p>
                 </div>
 
-                <div className="font-mono-tech mt-4 flex items-center justify-between gap-2 border-t border-white/10 pt-3 text-xs text-[#cbd5e1]">
-                  <span>{cert.issuer}</span>
+                <div className="font-mono-tech flex shrink-0 items-center gap-2 text-xs">
+                  <span className="text-[#94a3b8]">{cert.issuer}</span>
+                  <span aria-hidden="true" className="text-white/20">
+                    •
+                  </span>
                   <span
                     style={{ color: cert.accentHex }}
                     className="tabular-nums font-semibold"
